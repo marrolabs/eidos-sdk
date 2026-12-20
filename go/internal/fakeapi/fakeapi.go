@@ -199,7 +199,13 @@ func validateRequest(r *http.Request) []string {
 	defer validatorMu.Unlock()
 	_, errs := theValidator().ValidateHttpRequest(r)
 	var out []string
+	dryRun := r.URL.Query().Get("dry_run") == "true"
 	for _, e := range errs {
+		// The contract says the key may be omitted with dry_run=true, though the
+		// header is declared required.
+		if dryRun && strings.Contains(e.Message, "Header parameter 'Idempotency-Key' is missing") {
+			continue
+		}
 		msg := e.Message
 		if e.Reason != "" {
 			msg += ": " + e.Reason

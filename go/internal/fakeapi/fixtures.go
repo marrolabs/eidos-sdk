@@ -90,3 +90,60 @@ func EmailAccepted() map[string]any {
 
 // IssuerCertificate is a valid body for upload-certificate.
 func IssuerCertificate() map[string]any { return map[string]any{"configured": true} }
+
+// ReceiptPreview is a valid dry-run answer for an invoice.
+func ReceiptPreview() map[string]any {
+	r := Receipt()
+	return map[string]any{
+		"dry_run": true, "type": "invoice", "mode": "test", "environment": "pruebas", "issue_date": "2026-12-01",
+		"issuer_id": ID("iss"), "buyer": r["buyer"], "totals": r["totals"], "additional_fields": []any{},
+		"reference": nil, "metadata": map[string]any{}, "credit_note": nil, "withholding": nil, "debit_note": nil,
+	}
+}
+
+func emissionPoint() map[string]any { return map[string]any{"establishment": "001", "point": "001"} }
+
+// CreditNoteRequest is a valid body for issue-credit-note.
+func CreditNoteRequest() map[string]any {
+	return map[string]any{"issuer_id": ID("iss"), "emission_point": emissionPoint(), "reason": "Devolución"}
+}
+
+// DebitNoteRequest is a valid body for issue-debit-note.
+func DebitNoteRequest() map[string]any {
+	return map[string]any{
+		"issuer_id": ID("iss"), "emission_point": emissionPoint(),
+		"reasons":  []any{map[string]any{"reason": "Intereses", "amount": "1.00"}},
+		"payments": []any{map[string]any{"method": "20", "amount": "1.00"}},
+	}
+}
+
+// WithholdingRequest is a valid body for issue-withholding.
+func WithholdingRequest() map[string]any {
+	return map[string]any{
+		"issuer_id": ID("iss"), "emission_point": emissionPoint(), "fiscal_period": "12/2026",
+		"supplier": map[string]any{"id_type": "ruc", "id": "1790000002001", "name": "Empresa de Prueba S.A."},
+	}
+}
+
+// DeliveryGuideRequest is a valid body for issue-delivery-guide.
+func DeliveryGuideRequest() map[string]any {
+	return map[string]any{
+		"issuer_id": ID("iss"), "emission_point": emissionPoint(),
+		"carrier": map[string]any{"id_type": "ruc", "id": "1790000002001", "name": "Empresa de Prueba S.A."},
+		"plate":   "ABC-1234", "origin": "Latacunga", "transport_start": "2026-12-02", "transport_end": "2026-12-03",
+		"recipients": []any{map[string]any{
+			"id": "9999999999999", "name": "CONSUMIDOR FINAL", "address": "Latacunga", "reason": "Venta",
+			"items": []any{map[string]any{"description": "Servicio", "quantity": "1.000000"}},
+		}},
+	}
+}
+
+// PurchaseSettlementRequest is a valid body for issue-purchase-settlement.
+func PurchaseSettlementRequest() map[string]any {
+	return map[string]any{
+		"issuer_id": ID("iss"), "emission_point": emissionPoint(),
+		"supplier": map[string]any{"id_type": "ruc", "id": "1790000002001", "name": "Empresa de Prueba S.A."},
+		"items":    []any{map[string]any{"description": "Servicio", "quantity": "1.000000", "unit_price": "1.00"}},
+		"payments": []any{map[string]any{"method": "20", "amount": "1.00"}},
+	}
+}

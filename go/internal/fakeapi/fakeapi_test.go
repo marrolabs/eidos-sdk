@@ -183,13 +183,25 @@ func TestFixturesValidate(t *testing.T) {
 
 func TestBodyFixturesValidate(t *testing.T) {
 	s := New(t)
-	s.Respond("issue-invoice", JSON(201, Receipt()))
+	s.Respond("issue-invoice", JSON(201, Receipt()), JSON(200, ReceiptPreview()))
+	for _, op := range []string{"issue-credit-note", "issue-debit-note", "issue-withholding", "issue-delivery-guide", "issue-purchase-settlement"} {
+		s.Respond(op, JSON(201, Receipt()))
+	}
 	s.Respond("email-receipt", JSON(202, EmailAccepted()))
 	s.Respond("upload-certificate", JSON(200, IssuerCertificate()))
 	b, err := json.Marshal(InvoiceRequest())
 	require.NoError(t, err)
 	h := map[string]string{"Authorization": bearer(), "Idempotency-Key": "k1", "Content-Type": "application/json"}
 	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/invoices", string(b), h).StatusCode)
+	assert.Equal(t, 200, do(t, "POST", s.URL()+"/v1/invoices?dry_run=true", string(b), map[string]string{"Authorization": bearer(), "Content-Type": "application/json"}).StatusCode)
+	for path, body := range map[string]map[string]any{
+		"credit-notes": CreditNoteRequest(), "debit-notes": DebitNoteRequest(), "withholdings": WithholdingRequest(),
+		"delivery-guides": DeliveryGuideRequest(), "purchase-settlements": PurchaseSettlementRequest(),
+	} {
+		bb, err := json.Marshal(body)
+		require.NoError(t, err)
+		assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/"+path, string(bb), h).StatusCode, path)
+	}
 	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/receipts/"+ID("rcp")+"/email", "{}", h).StatusCode)
 	var mp bytes.Buffer
 	mw := multipart.NewWriter(&mp)

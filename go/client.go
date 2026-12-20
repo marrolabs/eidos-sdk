@@ -65,6 +65,14 @@ type Client struct {
 	retry   RetryPolicy
 	sleep   func(ctx context.Context, d time.Duration) error
 	jitter  func(max time.Duration) time.Duration
+
+	// Services, one per resource of the API.
+	Invoices            *InvoicesService
+	CreditNotes         *CreditNotesService
+	DebitNotes          *DebitNotesService
+	Withholdings        *WithholdingsService
+	DeliveryGuides      *DeliveryGuidesService
+	PurchaseSettlements *PurchaseSettlementsService
 }
 
 // NewClient builds a client; exactly one of WithAPIKey and WithAPIKeyFunc is required.
@@ -147,6 +155,7 @@ func (c *Client) rebuild(keyFn func(context.Context) (string, error)) {
 		panic("eidos: " + err.Error())
 	}
 	c.gen = g
+	c.initServices()
 }
 
 // WithAPIKey returns a client like c that uses another key and shares its HTTP
