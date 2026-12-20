@@ -45,7 +45,7 @@ func ModeOf(apiKey string) (Mode, bool) {
 		return "", false
 	}
 	if rest == "" || strings.ContainsFunc(rest, func(r rune) bool {
-		return !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == '_' || r == '-')
+		return !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == '_')
 	}) {
 		return "", false
 	}
@@ -155,7 +155,7 @@ func (c *Client) WithAPIKey(key string) (*Client, error) {
 }
 
 func errBadKey() error {
-	return invalid("la clave de API debe empezar con eid_test_ o eid_live_, seguir con letras, dígitos, _ o - y tener hasta %d caracteres", maxKeyLength)
+	return invalid("la clave de API debe empezar con eid_test_ o eid_live_, seguir con letras, dígitos o _ y tener hasta %d caracteres", maxKeyLength)
 }
 
 func parseBaseURL(raw string) (*url.URL, error) {

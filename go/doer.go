@@ -81,18 +81,19 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 		e.IdempotencyKey = p.idempotencyKey
 		return nil, e
 	}
-	resp.Body = &attemptBody{ReadCloser: resp.Body, cancel: cancel}
+	resp.Body = &attemptBody{Reader: &boundedReader{r: resp.Body, limit: maxResponseBytes}, closer: resp.Body, cancel: cancel}
 	return resp, nil
 }
 
 // attemptBody ends the attempt's context when the body is closed.
 type attemptBody struct {
-	io.ReadCloser
+	io.Reader
+	closer io.Closer
 	cancel context.CancelFunc
 }
 
 func (b *attemptBody) Close() error {
-	err := b.ReadCloser.Close()
+	err := b.closer.Close()
 	b.cancel()
 	return err
 }

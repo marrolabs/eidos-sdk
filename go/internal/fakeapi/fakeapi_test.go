@@ -193,3 +193,14 @@ func TestIDsMatchThePatterns(t *testing.T) {
 		}
 	}
 }
+
+func TestUnconsumedResponsesAreReported(t *testing.T) {
+	rec := &recordingTB{TB: t}
+	s := New(rec)
+	s.Respond("get-status", JSON(200, ServiceStatus()), JSON(200, ServiceStatus()), JSON(200, ServiceStatus()))
+	do(t, "GET", s.URL()+"/v1/status", "", map[string]string{"Authorization": bearer()})
+	s.checkQueues()
+	require.Len(t, rec.all(), 1)
+	assert.Contains(t, rec.all()[0], "get-status")
+	assert.Contains(t, rec.all()[0], "2")
+}

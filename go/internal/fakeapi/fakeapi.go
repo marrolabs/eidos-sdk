@@ -88,7 +88,7 @@ func New(tb testing.TB) *Server {
 	s := &Server{tb: tb, done: make(chan struct{}), queues: map[string][]Response{}, reqs: map[string][]Request{}}
 	theValidator()
 	s.ts = httptest.NewServer(http.HandlerFunc(s.handle))
-	tb.Cleanup(func() { close(s.done); s.ts.Close() })
+	tb.Cleanup(func() { close(s.done); s.ts.Close(); s.checkQueues() })
 	return s
 }
 
@@ -235,4 +235,15 @@ func validateResponse(r *http.Request, resp Response, reqID string, payload []by
 		out = append(out, msg)
 	}
 	return out
+}
+
+// checkQueues reports the canned responses nobody consumed, per operation.
+func (s *Server) checkQueues() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for op, q := range s.queues {
+		if len(q) > 0 {
+			s.tb.Errorf("fakeapi: %d queued response(s) for %s never consumed", len(q), op)
+		}
+	}
 }

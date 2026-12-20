@@ -3,6 +3,7 @@ package eidos
 import (
 	"context"
 	"crypto/tls"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -146,4 +147,20 @@ func TestUploadClassSendsNoAuthorization(t *testing.T) {
 	require.NoError(t, err)
 	_ = resp.Body.Close()
 	assert.Equal(t, "|eidos-sdk-go/"+Version+" go/"+runtime.Version(), got.Load())
+}
+
+func TestDoerBoundsEvery2xxBody(t *testing.T) {
+	old := maxResponseBytes
+	t.Cleanup(func() { maxResponseBytes = old })
+	maxResponseBytes = 64
+	s := fakeapi.New(t)
+	s.Respond("get-status", fakeapi.JSON(200, fakeapi.ServiceStatus()))
+	c := newTestClient(t, s)
+	resp, err := c.gen.GetStatus(context.Background())
+	require.NoError(t, err)
+	b, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	require.Error(t, err, "a raw reader must not read past the cap")
+	assert.LessOrEqual(t, len(b), 64)
+	_, _ = s, c
 }

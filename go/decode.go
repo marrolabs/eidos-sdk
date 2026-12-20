@@ -2,6 +2,7 @@ package eidos
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 )
@@ -16,6 +17,9 @@ var (
 // was more. It does not close the body.
 func readBody(resp *http.Response, limit int64) (body []byte, truncated bool, err error) {
 	body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if errors.Is(err, errResponseTooLarge) {
+		return body, true, nil
+	}
 	if int64(len(body)) > limit {
 		return body[:limit], true, err
 	}
@@ -54,4 +58,26 @@ func decodeJSON[T any](resp *http.Response, p callPolicy, ok ...int) (*T, error)
 		return nil, fail()
 	}
 	return &out, nil
+}
+
+var errResponseTooLarge = errors.New("eidos: la respuesta supera el tope")
+
+// boundedReader fails with errResponseTooLarge once more than limit bytes come out.
+type boundedReader struct {
+	r     io.Reader
+	limit int64
+	n     int64
+}
+
+func (b *boundedReader) Read(p []byte) (int, error) {
+	if b.n > b.limit {
+		return 0, errResponseTooLarge
+	}
+	n, err := b.r.Read(p)
+	b.n += int64(n)
+	if b.n > b.limit {
+		keep := int64(n) - (b.n - b.limit)
+		return int(max(keep, 0)), errResponseTooLarge
+	}
+	return n, err
 }

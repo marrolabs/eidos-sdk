@@ -60,6 +60,7 @@ func TestAPIKeyShape(t *testing.T) {
 		"",
 		"eid_test_" + strings.Repeat("0", 129-9),
 		"eid_test_",
+		"eid_test_" + strings.Repeat("0", 20) + "-" + strings.Repeat("0", 22),
 	}
 	for _, k := range bad {
 		_, err := NewClient(WithAPIKey(k))
