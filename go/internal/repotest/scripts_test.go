@@ -274,6 +274,11 @@ func TestCheckContract(t *testing.T) {
 
 func TestGenerateCheckDetectsDrift(t *testing.T) {
 	dir := scratchRepo(t)
+	// generate also runs oapi-codegen (tools/) and genmodels (go/) over the toy contract.
+	copyTree(t, filepath.Join(repoRoot(t), "go"), filepath.Join(dir, "go"))
+	copyTree(t, filepath.Join(repoRoot(t), "tools"), filepath.Join(dir, "tools"))
+	writeFile(t, filepath.Join(dir, "openapi", "SOURCE.json"),
+		[]byte(`{"contract": {"url": "https://example.invalid/x", "fetched_at": "2026-01-01T00:00:00Z", "sha256": "0123abcd"}}`))
 	gen := filepath.Join(dir, "scripts", "generate")
 	if out, code := run(t, dir, nil, gen); code != 0 {
 		t.Fatalf("generate: exit %d: %s", code, out)
@@ -284,6 +289,8 @@ func TestGenerateCheckDetectsDrift(t *testing.T) {
 	for _, rel := range []string{
 		"go/internal/fakeapi/openapi.json",
 		"go/webhooks/testdata/webhook-vectors.json",
+		"go/internal/gen/gen.go",
+		"go/models_gen.go",
 	} {
 		t.Run(rel, func(t *testing.T) {
 			path := filepath.Join(dir, rel)

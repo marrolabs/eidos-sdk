@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +79,20 @@ func TestLicenseCopies(t *testing.T) {
 	}
 	if !bytes.Equal(a, b) {
 		t.Error("go/LICENSE differs from LICENSE")
+	}
+}
+
+func TestContractSHAConstant(t *testing.T) {
+	root := repoRoot(t)
+	var src sourceFile
+	if err := json.Unmarshal(readFile(t, filepath.Join(root, "openapi", "SOURCE.json")), &src); err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^const ContractSHA256 = "([0-9a-f]+)"$`).FindSubmatch(readFile(t, filepath.Join(root, "go", "models_gen.go")))
+	if m == nil {
+		t.Fatal("go/models_gen.go has no ContractSHA256 constant")
+	}
+	if string(m[1]) != src.Contract.SHA256 {
+		t.Errorf("ContractSHA256 = %s, SOURCE.json says %s", m[1], src.Contract.SHA256)
 	}
 }
