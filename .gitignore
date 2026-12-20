@@ -1,0 +1,5 @@
+cover.out
+*.test
+.env*
+node_modules/
+dist/

@@ -1,0 +1,4 @@
+title = "eidos-sdk"
+
+[extend]
+useDefault = true
