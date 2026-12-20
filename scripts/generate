@@ -11,7 +11,8 @@ Uso: scripts/generate [--check]
 
 Copia openapi/v1.json a go/internal/fakeapi/openapi.json y
 openapi/webhook-vectors.json a go/webhooks/testdata/webhook-vectors.json, y
-genera con oapi-codegen go/internal/gen/gen.go y con genmodels go/models_gen.go.
+genera con oapi-codegen go/internal/gen/gen.go y con genmodels go/models_gen.go
+y go/errors_gen.go.
 Con --check no escribe: genera en un temporal, compara y sale 1 nombrando lo
 que difiere.
 USO
@@ -46,7 +47,7 @@ for pair in "${pairs[@]}"; do
 done
 
 # Generated Go layer: oapi-codegen (pinned in tools/go.mod) and then genmodels.
-codegen() { # $1 = directory where gen.go and models_gen.go are written
+codegen() { # $1 = directory where gen.go, models_gen.go and errors_gen.go are written
   local out=$1
   (cd "$ROOT/go/internal/gen" && go tool -modfile="$ROOT/tools/go.mod" oapi-codegen \
     -config oapi-codegen.yaml -o "$out/gen.go" "$ROOT/openapi/v1.json")
@@ -59,7 +60,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 codegen "$work"
 if [ "$check" = 1 ]; then
-  for pair in "gen.go:go/internal/gen/gen.go" "models_gen.go:go/models_gen.go"; do
+  for pair in "gen.go:go/internal/gen/gen.go" "models_gen.go:go/models_gen.go" "errors_gen.go:go/errors_gen.go"; do
     if ! cmp -s "$work/${pair%%:*}" "$ROOT/${pair##*:}"; then
       echo "desactualizado: ${pair##*:} (corra scripts/generate)" >&2
       drift=1
@@ -68,5 +69,6 @@ if [ "$check" = 1 ]; then
 else
   cp "$work/gen.go" "$ROOT/go/internal/gen/gen.go"
   cp "$work/models_gen.go" "$ROOT/go/models_gen.go"
+  cp "$work/errors_gen.go" "$ROOT/go/errors_gen.go"
 fi
 exit "$drift"
