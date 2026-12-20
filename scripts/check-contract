@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Compara el contrato fijado con el que sirve Eidos hoy.
+# Salida: 0 al día, 1 cambió, 2 sin red.
+set -euo pipefail
+
+CONTRACT_URL="https://api.eidos.marrolabs.com/v1/openapi.json"
+VECTORS_URL="https://docs.eidos.marrolabs.com/webhooks/vectores-firma.json"
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  cat <<'USO'
+Uso: scripts/check-contract
+
+Baja el contrato y los vectores en vivo y los compara con openapi/.
+Sale 0 si están al día, 1 si Eidos cambió el contrato (con un resumen de
+rutas, esquemas y códigos agregados o quitados) y 2 si no hay red.
+USO
+  exit 0
+fi
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if ! curl -fsS --proto '=https' --max-time 30 -o "$tmp/v1.json" "$CONTRACT_URL" \
+  || ! curl -fsS --proto '=https' --max-time 30 -o "$tmp/vectors.json" "$VECTORS_URL"; then
+  echo "no se pudo bajar el contrato en vivo (¿sin red?)" >&2
+  exit 2
+fi
+
+if cmp -s "$tmp/v1.json" "$ROOT/openapi/v1.json" \
+  && cmp -s "$tmp/vectors.json" "$ROOT/openapi/webhook-vectors.json"; then
+  echo "contrato al día"
+  exit 0
+fi
+
+echo "Eidos cambió el contrato: corra scripts/sync-openapi"
+
+routes() {
+  jq -r '.paths // {} | to_entries[] | .key as $p | .value | keys[]
+         | select(IN("get","put","post","delete","options","head","patch","trace"))
+         | "ruta \(ascii_upcase) \($p)"' "$1" | sort -u
+}
+schemas() { jq -r '.components.schemas // {} | keys[] | "esquema \(.)"' "$1" | sort -u; }
+codes() {
+  jq -r '.components.schemas.Problem.properties.code["x-eidos-codes"] // [] | .[].code | "código \(.)"' "$1" | sort -u
+}
+summary() {
+  local f=$1 old new
+  old="$tmp/old.txt"; new="$tmp/new.txt"
+  { "$f" "$ROOT/openapi/v1.json"; } > "$old"
+  { "$f" "$tmp/v1.json"; } > "$new"
+  comm -13 "$old" "$new" | sed 's/^/+ /'
+  comm -23 "$old" "$new" | sed 's/^/- /'
+}
+summary routes
+summary schemas
+summary codes
+if ! cmp -s "$tmp/vectors.json" "$ROOT/openapi/webhook-vectors.json"; then
+  echo "~ vectores de firma de webhooks"
+fi
+exit 1

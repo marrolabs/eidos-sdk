@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Regenera lo derivado del contrato fijado. Con --check solo comprueba que esté al día.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+check=0
+case "${1:-}" in
+  -h|--help)
+    cat <<'USO'
+Uso: scripts/generate [--check]
+
+Copia openapi/v1.json a go/internal/fakeapi/openapi.json y
+openapi/webhook-vectors.json a go/webhooks/testdata/webhook-vectors.json.
+Con --check no escribe: compara y sale 1 nombrando lo que difiere.
+USO
+    exit 0 ;;
+  --check) check=1 ;;
+  "") ;;
+  *) echo "opción desconocida: $1" >&2; exit 2 ;;
+esac
+
+# Pairs "source:destination", relative to the repository root.
+pairs=(
+  "openapi/v1.json:go/internal/fakeapi/openapi.json"
+  "openapi/webhook-vectors.json:go/webhooks/testdata/webhook-vectors.json"
+)
+
+drift=0
+for pair in "${pairs[@]}"; do
+  src=${pair%%:*}
+  dst=${pair##*:}
+  if [ "$check" = 1 ]; then
+    tmp=$(mktemp)
+    cp "$ROOT/$src" "$tmp"
+    if ! cmp -s "$tmp" "$ROOT/$dst"; then
+      echo "desactualizado: $dst (corra scripts/generate)" >&2
+      drift=1
+    fi
+    rm -f "$tmp"
+  else
+    mkdir -p "$(dirname "$ROOT/$dst")"
+    cp "$ROOT/$src" "$ROOT/$dst"
+  fi
+done
+exit "$drift"
