@@ -66,11 +66,14 @@ func TestKeepsTheText(t *testing.T) {
 		t.Errorf("round trip = %s", b)
 	}
 	want := sdec.RequireFromString("2.50")
-	if got := decimal.From(want).String(); got != want.String() {
-		t.Errorf("From(...).String() = %q, want %q", got, want.String())
+	if got := decimal.From(want).String(); got != "2.50" {
+		t.Errorf("From(...).String() = %q, want 2.50", got)
+	}
+	if got := decimal.From(sdec.New(1, 3)).String(); got != "1000" {
+		t.Errorf("From(New(1,3)).String() = %q, want 1000", got)
 	}
 	b, _ = json.Marshal(decimal.From(want))
-	if string(b) != `"`+want.String()+`"` {
+	if string(b) != `"2.50"` {
 		t.Errorf("From marshal = %s", b)
 	}
 	if !decimal.Must("1.50").Decimal().Equal(sdec.RequireFromString("1.5")) {
@@ -119,6 +122,16 @@ func TestDoesNotTouchShopspringGlobals(t *testing.T) {
 	if string(b) != `"2.00"` {
 		t.Errorf("Marshal = %s", b)
 	}
+	for _, trimFlag := range []bool{true, false} {
+		sdec.TrimTrailingZeros = trimFlag
+		sdec.MarshalJSONWithoutQuotes = trimFlag
+		f := decimal.From(sdec.RequireFromString("2.50"))
+		b, _ := json.Marshal(f)
+		if string(b) != `"2.50"` || f.String() != "2.50" {
+			t.Errorf("From value with global %v: %s / %s", trimFlag, b, f.String())
+		}
+	}
+	sdec.TrimTrailingZeros, sdec.MarshalJSONWithoutQuotes = false, false
 	if sdec.TrimTrailingZeros || sdec.MarshalJSONWithoutQuotes {
 		t.Error("the package changed a shopspring global")
 	}

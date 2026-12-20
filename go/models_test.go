@@ -70,12 +70,12 @@ func loadContract(t *testing.T) schemaDoc {
 }
 
 func jsonName(tag string) string {
-	const key = `json:"`
-	i := strings.Index(tag, key)
+	const tagPrefix = `json:"`
+	i := strings.Index(tag, tagPrefix)
 	if i < 0 {
 		return ""
 	}
-	rest := tag[i+len(key):]
+	rest := tag[i+len(tagPrefix):]
 	return strings.Split(rest[:strings.Index(rest, `"`)], ",")[0]
 }
 
@@ -221,9 +221,7 @@ func TestPublicTypesAreReachable(t *testing.T) {
 		}
 	}
 	for n := range named {
-		if st, ok := n.Underlying().(*types.Struct); ok {
-			walk(n.Obj().Name(), st, map[types.Type]bool{})
-		}
+		walk(n.Obj().Name(), n.Underlying(), map[types.Type]bool{})
 	}
 }
 

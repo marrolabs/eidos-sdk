@@ -22,7 +22,6 @@ func ParseDecimal(s string) (Decimal, error) { return decimal.Parse(s) }
 // MustDecimal is ParseDecimal that panics on bad text; for constants and tests.
 func MustDecimal(s string) Decimal { return decimal.Must(s) }
 
-// NewDecimal wraps a shopspring decimal. Its text is the one shopspring gives,
-// so it depends on that package's global settings; prefer ParseDecimal when
-// the exact text matters.
+// NewDecimal wraps a shopspring decimal. Its text keeps the scale the value
+// carries (2.50 stays "2.50") and does not depend on shopspring's globals.
 func NewDecimal(d sdec.Decimal) Decimal { return decimal.From(d) }

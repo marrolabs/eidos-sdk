@@ -69,13 +69,16 @@ func Must(s string) Decimal {
 	return d
 }
 
-// From wraps a shopspring decimal.
-func From(d sdec.Decimal) Decimal { return Decimal{value: d} }
+// From wraps a shopspring decimal. Its text keeps the scale the value carries
+// (2.50 stays "2.50") and does not depend on shopspring's global settings.
+func From(d sdec.Decimal) Decimal {
+	return Decimal{text: d.StringFixed(max(0, -d.Exponent())), value: d}
+}
 
 // Decimal returns the shopspring value.
 func (d Decimal) Decimal() sdec.Decimal { return d.value }
 
-// String returns the text the value was parsed from, or the shopspring text if it came from From.
+// String returns the text the value was parsed from (or the fixed-scale text of a From value); "0" for the zero value.
 func (d Decimal) String() string {
 	if d.text != "" {
 		return d.text
