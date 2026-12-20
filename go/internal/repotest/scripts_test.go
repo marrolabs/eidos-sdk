@@ -298,7 +298,13 @@ func TestGenerateCheckDetectsDrift(t *testing.T) {
 	}
 }
 
+// TestVerifyLeaksCatchesASecret runs gitleaks through scripts/verify, which
+// fetches it via the Go module proxy on a cold cache. To keep plain `go test`
+// offline and fast it only runs under scripts/verify (EIDOS_SDK_REQUIRE_REPO=1).
 func TestVerifyLeaksCatchesASecret(t *testing.T) {
+	if os.Getenv("EIDOS_SDK_REQUIRE_REPO") != "1" {
+		t.Skip("necesita gitleaks vía el proxy de módulos; corre bajo scripts/verify / needs gitleaks via the module proxy; runs under scripts/verify")
+	}
 	dir := scratchRepo(t)
 	copyTree(t, filepath.Join(repoRoot(t), "scripts"), filepath.Join(dir, "scripts"))
 	writeFile(t, filepath.Join(dir, ".gitleaks.toml"), readFile(t, filepath.Join(repoRoot(t), ".gitleaks.toml")))
