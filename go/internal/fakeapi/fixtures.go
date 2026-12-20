@@ -48,3 +48,45 @@ func ID(prefix string) string {
 		}
 	}
 }
+
+// InvoiceRequest is a valid body for issue-invoice and preview-invoice.
+func InvoiceRequest() map[string]any {
+	return map[string]any{
+		"issuer_id":      ID("iss"),
+		"emission_point": map[string]any{"establishment": "001", "point": "001"},
+		"buyer":          map[string]any{"id_type": "final_consumer", "id": "9999999999999", "name": "CONSUMIDOR FINAL"},
+		"items":          []any{map[string]any{"description": "Servicio", "quantity": "1.000000", "unit_price": "1.00"}},
+		"payments":       []any{map[string]any{"method": "20", "amount": "1.00"}},
+	}
+}
+
+// Receipt is a valid pending invoice, the body of a successful issuance.
+func Receipt() map[string]any {
+	id := ID("rcp")
+	return map[string]any{
+		"id": id, "type": "invoice", "mode": "test", "environment": "pruebas", "status": "pending",
+		"needs_attention": false, "number": "001-001-000000001", "access_key": nil, "issue_date": nil,
+		"issuer_id": ID("iss"),
+		"buyer":     map[string]any{"id_type": "final_consumer", "id": "9999999999999", "name": "CONSUMIDOR FINAL"},
+		"totals": map[string]any{
+			"subtotal_0": "1.00", "subtotal_15": "0.00", "subtotal": "1.00", "vat": []any{}, "discount": "0.00",
+			"iva": "0.00", "other_taxes": []any{}, "ice": "0.00", "irbpnr": "0.00", "tip": "0.00", "total": "1.00",
+		},
+		"authorization": nil, "wait": nil, "attention": nil, "sri_messages": []any{}, "reissue": nil,
+		"reference": nil, "metadata": map[string]any{},
+		"links": map[string]any{
+			"self": "/v1/receipts/" + id, "xml": "/v1/receipts/" + id + "/xml",
+			"ride": "/v1/receipts/" + id + "/ride", "events": "/v1/receipts/" + id + "/events",
+		},
+		"created_at":  "2026-12-01T10:00:00-05:00",
+		"credit_note": nil, "withholding": nil, "email": nil, "debit_note": nil,
+	}
+}
+
+// EmailAccepted is a valid body for email-receipt.
+func EmailAccepted() map[string]any {
+	return map[string]any{"status": "pending", "to": "cliente@example.com"}
+}
+
+// IssuerCertificate is a valid body for upload-certificate.
+func IssuerCertificate() map[string]any { return map[string]any{"configured": true} }

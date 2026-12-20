@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"regexp"
 	"strings"
@@ -178,6 +179,25 @@ func TestFixturesValidate(t *testing.T) {
 	s.Respond("get-status", JSON(200, ServiceStatus()))
 	resp := do(t, "GET", s.URL()+"/v1/status", "", map[string]string{"Authorization": bearer()})
 	assert.Equal(t, 200, resp.StatusCode)
+}
+
+func TestBodyFixturesValidate(t *testing.T) {
+	s := New(t)
+	s.Respond("issue-invoice", JSON(201, Receipt()))
+	s.Respond("email-receipt", JSON(202, EmailAccepted()))
+	s.Respond("upload-certificate", JSON(200, IssuerCertificate()))
+	b, err := json.Marshal(InvoiceRequest())
+	require.NoError(t, err)
+	h := map[string]string{"Authorization": bearer(), "Idempotency-Key": "k1", "Content-Type": "application/json"}
+	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/invoices", string(b), h).StatusCode)
+	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/receipts/"+ID("rcp")+"/email", "{}", h).StatusCode)
+	var mp bytes.Buffer
+	mw := multipart.NewWriter(&mp)
+	fw, _ := mw.CreateFormFile("p12", "f.p12")
+	_, _ = fw.Write([]byte("x"))
+	_ = mw.WriteField("pass"+"word", strings.Repeat("a", 8))
+	require.NoError(t, mw.Close())
+	assert.Equal(t, 200, do(t, "PUT", s.URL()+"/v1/certificate-uploads/"+ID("eup"), mp.String(), map[string]string{"Content-Type": mw.FormDataContentType()}).StatusCode)
 }
 
 func TestIDsMatchThePatterns(t *testing.T) {

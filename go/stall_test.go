@@ -93,7 +93,7 @@ func (p *blackholeProxy) cut() {
 	}
 }
 
-// TestStalledConnectionIsCut: a request over a connection that stops answering
+// TestStalledConnectionIsCut: an unrepeatable request over a connection that stops answering
 // ends with a *ConnectionError within the per-attempt time, and the next call
 // opens a new connection.
 func TestStalledConnectionIsCut(t *testing.T) {
@@ -119,7 +119,7 @@ func TestStalledConnectionIsCut(t *testing.T) {
 
 	proxy.cut()
 	started := time.Now()
-	resp, err := c.gen.GetStatus(withPolicy(context.Background(), callPolicy{class: classRead}))
+	resp, err := c.gen.GetStatus(withPolicy(context.Background(), callPolicy{class: classUnsafe}))
 	assert.Nil(t, resp)
 	var ce *ConnectionError
 	require.ErrorAs(t, err, &ce)

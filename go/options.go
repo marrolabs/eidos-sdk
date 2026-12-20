@@ -24,6 +24,8 @@ type config struct {
 	hasHTTPCli bool
 	hasBaseURL bool
 	hasKeyFunc bool
+	retry      RetryPolicy
+	hasRetry   bool
 }
 
 // WithAPIKey sets a fixed API key (eid_test_… or eid_live_…).
@@ -58,6 +60,12 @@ func WithTimeout(d time.Duration) Option {
 // WithUserAgent appends a product (for example "verith/1.4") to the User-Agent.
 func WithUserAgent(product string) Option {
 	return func(c *config) { c.userAgent, c.hasUA = product, true }
+}
+
+// WithRetryPolicy sets the retry limits (see RetryPolicy). RetryPolicy{} turns
+// retries off.
+func WithRetryPolicy(p RetryPolicy) Option {
+	return func(c *config) { c.retry, c.hasRetry = p, true }
 }
 
 func invalid(format string, args ...any) error {

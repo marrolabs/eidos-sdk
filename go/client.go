@@ -62,6 +62,9 @@ type Client struct {
 	http    *http.Client
 	timeout time.Duration
 	agent   string
+	retry   RetryPolicy
+	sleep   func(ctx context.Context, d time.Duration) error
+	jitter  func(max time.Duration) time.Duration
 }
 
 // NewClient builds a client; exactly one of WithAPIKey and WithAPIKeyFunc is required.
@@ -127,13 +130,18 @@ func NewClient(opts ...Option) (*Client, error) {
 	} else {
 		c.http = copyHTTPClient(&http.Client{})
 	}
+	c.retry = DefaultRetryPolicy()
+	if cfg.hasRetry {
+		c.retry = cfg.retry
+	}
+	c.sleep, c.jitter = defaultSleep, defaultJitter
 	c.rebuild(keyFn)
 	return c, nil
 }
 
 // rebuild creates the doer and the generated client around keyFn.
 func (c *Client) rebuild(keyFn func(context.Context) (string, error)) {
-	c.d = &doer{key: keyFn, base: c.baseURL, http: c.http, timeout: c.timeout, agent: c.agent}
+	c.d = &doer{key: keyFn, base: c.baseURL, http: c.http, timeout: c.timeout, agent: c.agent, c: c}
 	g, err := gen.NewClient(c.baseURL.String(), gen.WithHTTPClient(c.d))
 	if err != nil { // the URL was parsed already
 		panic("eidos: " + err.Error())
