@@ -2,6 +2,7 @@ package eidos_test
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	sdec "github.com/shopspring/decimal"
@@ -28,4 +29,23 @@ func TestDecimalFacade(t *testing.T) {
 	if got := eidos.NewDecimal(sdec.RequireFromString("2.5")).String(); got != "2.5" {
 		t.Errorf("NewDecimal = %q", got)
 	}
+}
+
+func TestParseDecimalErrorsCanBeNamed(t *testing.T) {
+	for _, s := range []string{"1e3", "", "1,5", "+1", " 1"} {
+		_, err := eidos.ParseDecimal(s)
+		if !errors.Is(err, eidos.ErrDecimalSyntax) {
+			t.Errorf("%q: %v does not wrap ErrDecimalSyntax", s, err)
+		}
+		if !errors.Is(err, eidos.ErrInvalidArgument) {
+			t.Errorf("%q: %v does not wrap ErrInvalidArgument (a local error)", s, err)
+		}
+	}
+	defer func() {
+		err, _ := recover().(error)
+		if !errors.Is(err, eidos.ErrDecimalSyntax) || !errors.Is(err, eidos.ErrInvalidArgument) {
+			t.Errorf("MustDecimal panicked with %v", err)
+		}
+	}()
+	eidos.MustDecimal("1e3")
 }

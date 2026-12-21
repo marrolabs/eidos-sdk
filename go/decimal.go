@@ -1,6 +1,8 @@
 package eidos
 
 import (
+	"fmt"
+
 	sdec "github.com/shopspring/decimal"
 
 	"github.com/marrolabs/eidos-sdk/go/internal/decimal"
@@ -14,13 +16,32 @@ type Decimal = decimal.Decimal
 // Money is a Decimal that holds an amount of money.
 type Money = Decimal
 
+// ErrDecimalSyntax is wrapped by the errors of ParseDecimal and MustDecimal
+// (which also wrap ErrInvalidArgument) and by those of reading a Decimal from
+// JSON.
+var ErrDecimalSyntax = decimal.ErrSyntax
+
 // ParseDecimal reads a decimal from text. It only accepts -?[0-9]+(\.[0-9]+)?
 // (ASCII digits, no sign other than "-", no exponent), a stricter form than the
-// one Eidos accepts, so it never sends something Eidos would reject.
-func ParseDecimal(s string) (Decimal, error) { return decimal.Parse(s) }
+// one Eidos accepts, so it never sends something Eidos would reject. Its errors
+// wrap ErrInvalidArgument and ErrDecimalSyntax.
+func ParseDecimal(s string) (Decimal, error) {
+	d, err := decimal.Parse(s)
+	if err != nil {
+		return Decimal{}, fmt.Errorf("%w: %w", ErrInvalidArgument, err)
+	}
+	return d, nil
+}
 
-// MustDecimal is ParseDecimal that panics on bad text; for constants and tests.
-func MustDecimal(s string) Decimal { return decimal.Must(s) }
+// MustDecimal is ParseDecimal that panics on bad text (with ParseDecimal's
+// error); for constants and tests.
+func MustDecimal(s string) Decimal {
+	d, err := ParseDecimal(s)
+	if err != nil {
+		panic(err)
+	}
+	return d
+}
 
 // NewDecimal wraps a shopspring decimal. Its text keeps the scale the value
 // carries (2.50 stays "2.50") and does not depend on shopspring's globals.

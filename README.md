@@ -149,7 +149,7 @@ Cada esquema del contrato es un tipo de `eidos` con su nombre en Go: las inicial
 
 ## Decimales
 
-Los montos son `eidos.Decimal` (alias `eidos.Money`): conservan su texto exacto (`"12.50"` sigue siendo `"12.50"`) y viajan como texto JSON. `eidos.ParseDecimal` solo acepta `-?[0-9]+(\.[0-9]+)?`; para operar, `d.Decimal()` da un `shopspring/decimal`. Nunca use `float64` para dinero.
+Los montos son `eidos.Decimal` (alias `eidos.Money`): conservan su texto exacto (`"12.50"` sigue siendo `"12.50"`) y viajan como texto JSON. `eidos.ParseDecimal` solo acepta `-?[0-9]+(\.[0-9]+)?` (su error envuelve `eidos.ErrInvalidArgument` y `eidos.ErrDecimalSyntax`); para operar, `d.Decimal()` da un `shopspring/decimal`. Nunca use `float64` para dinero.
 
 ## Lo que el SDK no hace
 
