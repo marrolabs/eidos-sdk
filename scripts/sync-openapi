@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Fija el contrato OpenAPI y los vectores de firma de webhooks de Eidos en openapi/.
+set -euo pipefail
+
+CONTRACT_URL="https://api.eidos.marrolabs.com/v1/openapi.json"
+VECTORS_URL="https://docs.eidos.marrolabs.com/webhooks/vectores-firma.json"
+
+uso() {
+  cat <<'USO'
+Uso: scripts/sync-openapi [--from <ruta>]
+
+Baja el contrato (/v1/openapi.json) y los vectores de firma de webhooks del
+servicio en vivo, los valida y solo entonces reemplaza openapi/v1.json,
+openapi/webhook-vectors.json y openapi/SOURCE.json.
+
+  --from <ruta>  lee de un repositorio de Eidos (api/openapi.json y
+                 docs-site/static/webhooks/vectores-firma.json) en lugar de
+                 la red; SOURCE.json queda con eidos@<sha> (-dirty si el
+                 árbol tiene cambios).
+  -h, --help     muestra esta ayuda.
+USO
+}
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+from=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) uso; exit 0 ;;
+    --from)
+      [ $# -ge 2 ] || { echo "falta la ruta de --from" >&2; exit 2; }
+      from=$(cd "$2" && pwd); shift 2 ;;
+    *) echo "opción desconocida: $1" >&2; uso >&2; exit 2 ;;
+  esac
+done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [ -n "$from" ]; then
+  cp "$from/api/openapi.json" "$tmp/v1.json"
+  cp "$from/docs-site/static/webhooks/vectores-firma.json" "$tmp/vectors.json"
+  sha=$(git -C "$from" rev-parse HEAD)
+  if [ -n "$(git -C "$from" status --porcelain)" ]; then sha="$sha-dirty"; fi
+  contract_url="eidos@$sha"
+  vectors_url="eidos@$sha"
+else
+  curl -fsS --proto '=https' --max-time 30 -o "$tmp/v1.json" "$CONTRACT_URL"
+  curl -fsS --proto '=https' --max-time 30 -o "$tmp/vectors.json" "$VECTORS_URL"
+  contract_url="$CONTRACT_URL"
+  vectors_url="$VECTORS_URL"
+fi
+
+# Validate everything before touching the pinned files.
+jq -e '.openapi | startswith("3.1.")' "$tmp/v1.json" >/dev/null \
+  || { echo "el contrato no es un OpenAPI 3.1.x válido; no se cambió nada" >&2; exit 1; }
+jq -e '.version == 1' "$tmp/vectors.json" >/dev/null \
+  || { echo "los vectores no son de la versión 1; no se cambió nada" >&2; exit 1; }
+
+now=$(date -Iseconds)
+contract_sha=$(sha256sum "$tmp/v1.json" | cut -d' ' -f1)
+vectors_sha=$(sha256sum "$tmp/vectors.json" | cut -d' ' -f1)
+
+mkdir -p "$ROOT/openapi"
+cp "$tmp/v1.json" "$ROOT/openapi/v1.json"
+cp "$tmp/vectors.json" "$ROOT/openapi/webhook-vectors.json"
+jq -n \
+  --arg cu "$contract_url" --arg vu "$vectors_url" --arg now "$now" \
+  --arg cs "$contract_sha" --arg vs "$vectors_sha" \
+  '{contract: {url: $cu, fetched_at: $now, sha256: $cs},
+    webhook_vectors: {url: $vu, fetched_at: $now, sha256: $vs}}' \
+  > "$ROOT/openapi/SOURCE.json"
+echo "contrato fijado: $contract_url ($contract_sha)"

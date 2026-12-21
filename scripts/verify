@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Verificación completa del repositorio. Sin GitHub Actions: se corre en local.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+GITLEAKS="github.com/zricethezav/gitleaks/v8@v8.30.1"
+
+uso() {
+  cat <<'USO'
+Uso: scripts/verify [--go|--ts|--leaks]
+
+  --go     formato, build, vet, staticcheck, pruebas con -race y cobertura
+           (mínimo 80,0 %) y govulncheck del módulo de Go.
+  --ts     lo mismo para TypeScript (nada mientras no exista ts/package.json).
+  --leaks  gitleaks sobre la historia y el árbol (sin mostrar los valores).
+Sin opciones: generate --check, --go, --ts y --leaks.
+USO
+}
+
+leaks() {
+  local rc=0
+  (cd "$ROOT" && go run "$GITLEAKS" git -v --redact --no-banner -c .gitleaks.toml .) || rc=1
+  (cd "$ROOT" && go run "$GITLEAKS" dir -v --redact --no-banner -c .gitleaks.toml .) || rc=1
+  return "$rc"
+}
+
+verify_go() {
+  cd "$ROOT/go"
+  local bad
+  bad=$(gofmt -l .)
+  if [ -n "$bad" ]; then echo "gofmt pendiente en:" >&2; echo "$bad" >&2; return 1; fi
+  go build ./...
+  go vet ./...
+  go vet -tags eidosreal ./...
+  go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+  local pkgs
+  pkgs=$(go list ./... | grep -Ev '/internal/(gen|fakeapi|repotest)(/|$)' | paste -sd, -) || true
+  if [ -z "$pkgs" ]; then
+    EIDOS_SDK_REQUIRE_REPO=1 go test -race ./...
+    echo "cobertura: no hay paquetes medibles todavía; no se aplica el umbral"
+  else
+    EIDOS_SDK_REQUIRE_REPO=1 go test -race -coverpkg="$pkgs" -coverprofile=cover.out ./...
+    grep -v '_gen.go:' cover.out > cover.filtered.out
+    if [ "$(wc -l < cover.filtered.out)" -le 1 ]; then
+      echo "cobertura: no hay sentencias medibles todavía; no se aplica el umbral"
+    else
+      local total
+      total=$(go tool cover -func=cover.filtered.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+      echo "cobertura total: $total %"
+      awk -v t="$total" 'BEGIN { exit !(t+0 >= 80.0) }' \
+        || { echo "cobertura por debajo de 80,0 %" >&2; return 1; }
+    fi
+    rm -f cover.filtered.out
+  fi
+  go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+}
+
+verify_ts() {
+  if [ ! -f "$ROOT/ts/package.json" ]; then
+    echo "ts: no existe ts/package.json todavía; nada que verificar"
+    return 0
+  fi
+  echo "ts: pendiente (S6d+)" >&2
+  return 1
+}
+
+case "${1:-}" in
+  -h|--help) uso ;;
+  --go) verify_go ;;
+  --ts) verify_ts ;;
+  --leaks) leaks ;;
+  "")
+    "$ROOT/scripts/generate" --check
+    verify_go
+    verify_ts
+    leaks ;;
+  *) echo "opción desconocida: $1" >&2; uso >&2; exit 2 ;;
+esac

@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "guia",
+      "key": "secreto-de-ejemplo-no-real",
+      "t": 1795000000,
+      "now": 1795000000,
+      "body": "{\"id\":\"evt_ejemplo\",\"type\":\"webhook.test\",\"created_at\":\"2026-11-29T10:00:00-05:00\",\"mode\":\"test\",\"data\":{\"webhook_endpoint_id\":\"whe_ejemplo\"}}",
+      "v1": "d82a41f69440fb49d8bee40edddbac55884b20140039c955146d2a7512a90923",
+      "valid": true
+    },
+    {
+      "name": "prueba-node",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": true
+    },
+    {
+      "name": "cuerpo-alterado",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"otro\"}",
+      "v1": "a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": false
+    },
+    {
+      "name": "otra-llave",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "ee1aca58ec01b154c4d1cadd04d02411c28c93f1919f7fa072b4cf6a13113deb",
+      "valid": false
+    },
+    {
+      "name": "tolerancia-limite",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000300,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": true
+    },
+    {
+      "name": "tolerancia-excedida",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000301,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": false
+    },
+    {
+      "name": "del-futuro",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000600,
+      "now": 1800000000,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "4868150a0aef20e4de6871af52dfd3facd946d221f12a1ab941f3d9717bc929f",
+      "valid": false
+    },
+    {
+      "name": "cabecera-con-espacios",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "header": " t=1800000000, v1=a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": true
+    },
+    {
+      "name": "sin-v1",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "header": "t=1800000000",
+      "valid": false
+    },
+    {
+      "name": "t-no-numerico",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "header": "t=abc,v1=a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700",
+      "valid": false
+    },
+    {
+      "name": "v1-con-basura",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "header": "t=1800000000,v1=a9e38846682922a094eb007d98e07ec231ce43a56f4b397bf8ca24215543d700zz",
+      "valid": false
+    },
+    {
+      "name": "cabecera-vacia",
+      "key_parts": [
+        "whsec",
+        "valor-de-prueba"
+      ],
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "header": "",
+      "valid": false
+    },
+    {
+      "name": "llave-vacia",
+      "key": "",
+      "t": 1800000000,
+      "now": 1800000010,
+      "body": "{\"id\":\"evt_prueba\",\"type\":\"webhook.test\"}",
+      "v1": "34339bde5d503026307150e9f5bd0af37b60c8467f9c1e6bcf7e77abe461b813",
+      "valid": false
+    }
+  ]
+}

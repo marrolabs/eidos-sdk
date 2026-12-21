@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Publica una versión del módulo de Go: crea y empuja la etiqueta go/vX.Y.Z.
+# No hace commits en main: version.go y CHANGELOG.md llegan por el PR.
+# Nunca mueve ni borra una etiqueta publicada.
+set -euo pipefail
+
+MODULE="github.com/marrolabs/eidos-sdk/go"
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+
+uso() {
+  cat <<'USO'
+Uso: scripts/release-go X.Y.Z [--dry-run]
+
+Comprueba que la rama sea main y esté al día con origin/main, el árbol limpio, la
+etiqueta libre, openapi/SOURCE.json con origen en vivo (https://), go/version.go
+con Version = "X.Y.Z" y go/CHANGELOG.md con la sección «## X.Y.Z» y el SHA-256 del
+contrato; corre scripts/check-contract y scripts/verify; pide escribir go/vX.Y.Z;
+corre gitleaks; crea la etiqueta anotada, la empuja y la pide al proxy de Go.
+Con --dry-run solo muestra las órdenes que correría y no crea nada.
+EIDOS_SDK_SKIP_VERIFY=1 salta check-contract y verify, y solo vale con --dry-run.
+USO
+}
+
+die() { echo "release-go: $*" >&2; exit 1; }
+
+version="" dry=0
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help) uso; exit 0 ;;
+    --dry-run) dry=1 ;;
+    -*) uso >&2; die "opción desconocida: $arg" ;;
+    *) [ -z "$version" ] || die "sobra el argumento: $arg"; version=$arg ;;
+  esac
+done
+[ -n "$version" ] || { uso >&2; exit 2; }
+[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+  || die "versión mal formada: «$version» (use X.Y.Z, sin «v»)"
+
+skip=${EIDOS_SDK_SKIP_VERIFY:-}
+if [ -n "$skip" ] && [ "$dry" -ne 1 ]; then
+  die "EIDOS_SDK_SKIP_VERIFY solo vale con --dry-run"
+fi
+
+tag="go/v$version"
+cd "$ROOT"
+git fetch --quiet --tags origin || die "no se pudo consultar origin"
+
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  die "la etiqueta $tag ya existe en local; no se mueve ni se borra"
+fi
+if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+  die "la etiqueta $tag ya existe en origin; no se mueve ni se borra"
+fi
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+[ "$branch" = "main" ] || die "hay que estar en main (rama actual: $branch)"
+[ -z "$(git status --porcelain)" ] || die "el árbol está sucio: confirme o descarte los cambios"
+[ "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)" ] \
+  || die "HEAD no coincide con origin/main: actualice main"
+
+for k in contract webhook_vectors; do
+  url=$(jq -r ".$k.url" openapi/SOURCE.json)
+  case "$url" in
+    https://*) ;;
+    eidos@*) die "openapi/SOURCE.json ($k) viene de una copia local ($url, D4): sincronice con scripts/sync-openapi desde el servicio en vivo" ;;
+    *) die "openapi/SOURCE.json ($k) tiene un origen que no es https://: $url" ;;
+  esac
+done
+
+grep -Eq "^const Version = \"$version\"\$" go/version.go \
+  || die "go/version.go: Version no es \"$version\""
+
+sha=$(jq -r '.contract.sha256' openapi/SOURCE.json)
+section=$(awk -v v="$version" '$1=="##" && $2==v {f=1; next} $1=="##" {f=0} f' go/CHANGELOG.md)
+[ -n "$section" ] || die "go/CHANGELOG.md no tiene la sección «## $version»"
+grep -q -- "$sha" <<<"$section" \
+  || die "la sección «## $version» de go/CHANGELOG.md no trae el SHA-256 del contrato ($sha)"
+
+if [ -z "$skip" ]; then
+  "$ROOT/scripts/check-contract"
+  "$ROOT/scripts/verify"
+fi
+if [ "$dry" -eq 1 ]; then
+  echo "dry-run: todo en orden. Correría:"
+else
+  printf 'Va a publicar %s. Escriba la etiqueta para confirmar: ' "$tag"
+  read -r answer
+  [ "$answer" = "$tag" ] || die "no se confirmó; no se creó nada"
+  "$ROOT/scripts/verify" --leaks
+  echo "Se publicará:"
+fi
+
+cmds=(
+  "git tag -a $tag -m \"$MODULE $version\""
+  "git push origin $tag"
+  "GOPROXY=https://proxy.golang.org go list -m $MODULE@v$version"
+)
+if [ "$dry" -eq 1 ]; then
+  printf '  %s\n' "${cmds[@]}"
+  echo "  luego, comprobar https://pkg.go.dev/$MODULE@v$version"
+  exit 0
+fi
+
+git tag -a "$tag" -m "$MODULE $version"
+git push origin "$tag"
+(cd "$(mktemp -d)" && GOPROXY=https://proxy.golang.org go list -m "$MODULE@v$version")
+echo "Listo. Comprobar https://pkg.go.dev/$MODULE@v$version"

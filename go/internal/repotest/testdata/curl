@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Fake curl for tests: serves local files by URL and never touches the network.
+# FAKE_CURL_DIR holds the files; FAKE_CURL_CONTRACT and FAKE_CURL_VECTORS name them.
+# FAKE_CURL_FAIL=1 simulates a network failure.
+set -euo pipefail
+out=""
+url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out=$2; shift 2 ;;
+    --proto|--max-time) shift 2 ;;
+    -*) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+if [ "${FAKE_CURL_FAIL:-}" = 1 ]; then echo "curl: (6) fake network failure" >&2; exit 6; fi
+case "$url" in
+  https://api.eidos.marrolabs.com/v1/openapi.json) src="$FAKE_CURL_DIR/$FAKE_CURL_CONTRACT" ;;
+  https://docs.eidos.marrolabs.com/webhooks/vectores-firma.json) src="$FAKE_CURL_DIR/$FAKE_CURL_VECTORS" ;;
+  *) echo "curl: unexpected URL $url" >&2; exit 22 ;;
+esac
+cp "$src" "$out"
