@@ -189,3 +189,38 @@ func TestDecodeErrorText(t *testing.T) {
 	assert.Equal(t, "eidos: respuesta ilegible (estado 201, request_id req_x)", e.Error())
 	assert.Equal(t, "eidos: respuesta ilegible (estado 201)", (&DecodeError{Status: 201}).Error())
 }
+
+func TestNilErrorsDoNotPanic(t *testing.T) {
+	var nilErr *Error
+	assert.NotPanics(t, func() {
+		assert.Equal(t, "eidos: <nil>", nilErr.Error())
+		assert.False(t, ErrReferenceTaken.Is(nilErr), "a typed-nil target")
+		assert.False(t, errors.Is(ErrReferenceTaken, nilErr))
+		assert.False(t, nilErr.Is(ErrReferenceTaken), "a nil receiver")
+		assert.False(t, errors.Is(error(nilErr), ErrReferenceTaken))
+		_, ok := nilErr.Member("code")
+		assert.False(t, ok)
+	})
+	assert.NotPanics(t, func() {
+		assert.Equal(t, "eidos: error de conexión", (&ConnectionError{}).Error())
+		var nilConn *ConnectionError
+		assert.Equal(t, "eidos: error de conexión", nilConn.Error())
+		assert.Nil(t, nilConn.Unwrap())
+	})
+}
+
+func TestConnectionErrorWithoutCauseHidesTheURL(t *testing.T) {
+	link := "https://api.eidos.marrolabs.com/v1/certificate-uploads/eup_" + strings.Repeat("0", 43)
+	for name, in := range map[string]error{
+		"bare":    &url.Error{Op: "Put", URL: link},
+		"wrapped": fmt.Errorf("transport: %w", &url.Error{Op: "Put", URL: link}),
+		"nested":  &url.Error{Op: "Put", URL: link, Err: &url.Error{Op: "Put", URL: link}},
+	} {
+		err := newConnectionError(in, "")
+		require.NotNil(t, err.Err, name)
+		assert.NotContains(t, fmt.Sprintf("%v %+v %#v", err, err, err.Err), "eup_", name)
+		assert.NotContains(t, err.Error(), "https://", name)
+		var ue *url.Error
+		assert.False(t, errors.As(err, &ue), name)
+	}
+}
