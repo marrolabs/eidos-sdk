@@ -17,4 +17,4 @@ Generado desde el contrato del 2026-12-20 (SHA-256 `f7e3836b259a1f68dde2b6f2a2dc
 - Paginación (`All`) y sincronización por eventos (`Events.Last`, `Events.Iterate`).
 - Subida de la firma electrónica por el enlace de un solo uso (`Issuers.UploadCertificate`).
 - Verificación de webhooks (`webhooks.Verify`) con los vectores compartidos.
-- Transporte estricto: sin redirecciones, `https` salvo bucle local, topes de lectura; el SDK no registra nada ni lee variables de entorno.
+- Transporte estricto: sin redirecciones, `https` salvo bucle local, topes de lectura; el SDK no registra nada ni lee variables de entorno para su configuración (el transporte por omisión respeta las de proxy, como `net/http`).

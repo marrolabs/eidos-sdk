@@ -96,7 +96,16 @@ Cite el `RequestID` al pedir soporte. `(*Error).Member(nombre)` da cualquier mie
 
 ## Reintentos
 
-Por omisión, hasta 3 reintentos con espera exponencial y fluctuación (500 ms a 8 s), respetando `Retry-After` hasta 30 s. Las lecturas, `PUT`, `DELETE`, `Preview` e `Identifications.Validate` se repiten ante errores de red y `503`; las emisiones, con la **misma** clave y los mismos bytes. Un `POST` sin clave (`Receipts.Email`, `Requeue`, `TestSMTP`, crear webhook o emisor, `RequestCertificateUpload`, y los `PATCH`) **nunca** se repite tras un error de red: el resultado es desconocido y repetir podría duplicar. Un `500` y los demás `4xx` no se repiten. `eidos.WithRetryPolicy(eidos.RetryPolicy{})` apaga todo (útil si usted tiene su propia bandeja de salida).
+Por omisión, hasta 3 reintentos con espera exponencial y fluctuación (500 ms a 8 s). Qué se repite:
+
+- `429`: en todas las llamadas, esperando su `Retry-After` si no pasa de `MaxRetryAfter` (30 s); uno más largo se devuelve como error.
+- `503`: en todas las llamadas, respetando `Retry-After` igual que el `429`; la subida de la firma solo ante `upload_busy`.
+- `502` y `504`: en las lecturas (`GET`, `PUT`, `DELETE`, `Preview`, `Identifications.Validate`) y en las emisiones.
+- `409 idempotency_in_progress`: solo en las emisiones, con la **misma** clave y los mismos bytes.
+- Errores de red: en las lecturas y en las emisiones. Un `POST` sin clave (`Receipts.Email`, `Requeue`, `TestSMTP`, crear webhook o emisor, `RequestCertificateUpload`), los `PATCH` y la subida de la firma **nunca** se repiten tras un error de red: el resultado es desconocido y repetir podría duplicar.
+- Un `500` y los demás `4xx` no se repiten nunca.
+
+`eidos.WithRetryPolicy(eidos.RetryPolicy{})` apaga todo (útil si usted tiene su propia bandeja de salida).
 
 ## Sincronización por eventos
 
@@ -155,7 +164,7 @@ Los montos son `eidos.Decimal` (alias `eidos.Money`): conservan su texto exacto 
 
 - No registra nada: ni la clave, ni cabeceras, ni cuerpos, ni el enlace de subida de la firma. Los errores no incluyen cuerpos ni URL. Imprimir un cliente (`%v`, `%+v`, `slog`, `json`) muestra solo su modo.
 - No reintenta un `POST` sin `Idempotency-Key` tras un error de red.
-- No lee variables de entorno.
+- No lee variables de entorno para su configuración (ni la clave, ni la URL base). El transporte por omisión, como el de `net/http`, sí respeta las variables estándar de proxy (`HTTPS_PROXY`, `NO_PROXY`); para evitarlo, pase con `eidos.WithHTTPClient` un `http.Client` cuyo `http.Transport` tenga `Proxy: nil`.
 - No arma rutas a partir de texto escapado: `Client.Do` (para una ruta que aún no tenga servicio) solo acepta rutas `/v1/…` literales, sin `..`, `%`, consulta ni fragmento; los parámetros van en `Request.Query`.
 - No sigue redirecciones, y envía `Authorization` solo a la URL base (`https`, salvo bucle local).
 - No acepta `IdempotencyKey` en métodos que no sean `POST` ni en `/v1/certificate-uploads/`: la firma solo se sube con `Issuers.UploadCertificate`, que además limpia de sus errores el enlace, la clave del `.p12` y el cuerpo.
