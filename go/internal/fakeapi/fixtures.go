@@ -284,3 +284,63 @@ func WebhookDeliveryList(hasMore bool, deliveries ...map[string]any) map[string]
 	}
 	return map[string]any{"data": data, "has_more": hasMore}
 }
+
+// CatalogList is a valid body for the code/name catalogs.
+func CatalogList() map[string]any {
+	return map[string]any{"data": []any{
+		map[string]any{"code": "EC", "name": "Ecuador"},
+		map[string]any{"code": "CO", "name": "Colombia"},
+	}}
+}
+
+// TaxRateList is a valid body for list-tax-rates.
+func TaxRateList() map[string]any {
+	return map[string]any{"data": []any{
+		map[string]any{"code": "0", "rate": 0, "name": "IVA 0%"},
+		map[string]any{"code": "4", "rate": 15, "name": "IVA 15%"},
+	}}
+}
+
+// WithholdingCatalog is a valid body for list-withholding-codes.
+func WithholdingCatalog() map[string]any {
+	return map[string]any{
+		"renta": []any{map[string]any{"code": "303", "concept": "Honorarios profesionales", "percentages": []any{"10.00"}, "range": false, "any": false}},
+		"iva":   []any{map[string]any{"code": "1", "percentage": "30.00"}},
+	}
+}
+
+// IdentificationResult is a valid body for validate-identification.
+func IdentificationResult(valid bool) map[string]any {
+	if valid {
+		return map[string]any{"valid": true}
+	}
+	return map[string]any{"valid": false, "code": "party_ruc_invalid"}
+}
+
+// SriAuthorizationLookup is a valid body for get-sri-authorization.
+func SriAuthorizationLookup(accessKey string) map[string]any {
+	return map[string]any{
+		"access_key":    accessKey,
+		"status":        "authorized",
+		"authorization": map[string]any{"number": accessKey, "date": "2026-11-20T10:00:00-05:00"},
+		"sri_messages":  []any{},
+	}
+}
+
+// License is a valid body for get-license.
+func License() map[string]any {
+	return map[string]any{
+		"tier": "trial", "status": "active", "live_emission_allowed": false,
+		"starts_at": nil, "expires_at": nil, "last_day": nil, "grace_ends_at": nil,
+		"issuers": map[string]any{"maximum": 1, "current": 1},
+		"usage":   nil, "renewal": nil,
+	}
+}
+
+// Usage is a valid body for get-usage.
+func Usage(month string) map[string]any {
+	return map[string]any{
+		"month": month, "environment": "pruebas",
+		"data": []any{map[string]any{"type": "invoice", "issued": 3, "authorized": 2}},
+	}
+}

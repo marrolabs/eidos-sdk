@@ -204,6 +204,14 @@ func TestBodyFixturesValidate(t *testing.T) {
 	s.Respond("list-webhook-deliveries", JSON(200, WebhookDeliveryList(true, WebhookDelivery())))
 	s.Respond("test-webhook-endpoint", JSON(202, WebhookDelivery()))
 	s.Respond("create-certificate-upload", JSON(201, CertificateUpload(s.URL(), ID("eup"))))
+	for op, body := range map[string]map[string]any{
+		"list-countries": CatalogList(), "list-identification-types": CatalogList(), "list-payment-methods": CatalogList(),
+		"list-tax-rates": TaxRateList(), "list-withholding-codes": WithholdingCatalog(), "get-license": License(),
+		"get-usage": Usage("2026-11"), "get-sri-authorization": SriAuthorizationLookup(strings.Repeat("1", 49)),
+	} {
+		s.Respond(op, JSON(200, body))
+	}
+	s.Respond("validate-identification", JSON(200, IdentificationResult(true)), JSON(200, IdentificationResult(false)))
 	b, err := json.Marshal(InvoiceRequest())
 	require.NoError(t, err)
 	h := map[string]string{"Authorization": bearer(), "Idempotency-Key": "k1", "Content-Type": "application/json"}
@@ -236,6 +244,12 @@ func TestBodyFixturesValidate(t *testing.T) {
 	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/webhook-endpoints", string(wb), h).StatusCode)
 	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/webhook-endpoints/"+ID("whe")+"/deliveries", "", ah).StatusCode)
 	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/webhook-endpoints/"+ID("whe")+"/test", "", h).StatusCode)
+	for _, path := range []string{"catalogs/countries", "catalogs/identification-types", "catalogs/payment-methods", "catalogs/tax-rates", "catalogs/withholding-codes", "license", "usage?month=2026-11", "sri/authorizations/" + strings.Repeat("1", 49)} {
+		assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/"+path, "", ah).StatusCode, path)
+	}
+	idb := `{"id_type":"ruc","id":"1790000002001"}`
+	assert.Equal(t, 200, do(t, "POST", s.URL()+"/v1/identifications/validate", idb, h).StatusCode)
+	assert.Equal(t, 200, do(t, "POST", s.URL()+"/v1/identifications/validate", idb, h).StatusCode)
 	var mp bytes.Buffer
 	mw := multipart.NewWriter(&mp)
 	fw, _ := mw.CreateFormFile("p12", "f.p12")
