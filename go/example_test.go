@@ -20,6 +20,12 @@ func loadAPIKey() string { return "" }
 // loadWebhookSecret stands for your own configuration, like loadAPIKey.
 func loadWebhookSecret() string { return "" }
 
+// loadCursor and saveCursor stand for your own storage of the event cursor; a
+// missing cursor (stored == false) is not the same as a stored 0.
+func loadCursor() (cursor int64, stored bool) { return 0, false }
+
+func saveCursor(cursor int64) { _ = cursor }
+
 func ExampleNewClient() {
 	client, err := eidos.NewClient(eidos.WithAPIKey(loadAPIKey()))
 	if err != nil {
@@ -110,21 +116,23 @@ func ExampleEventsService_Iterate() {
 	}
 	ctx := context.Background()
 
-	cursor := int64(0) // load the cursor you stored for this mode (test or live)
-	if cursor == 0 {
-		// First run, no history: start from the newest event.
+	cursor, stored := loadCursor() // the cursor you stored for this mode (test or live)
+	if !stored {
+		// First run, no history: start from the newest event (0 when there is
+		// none) and store it now, even when it is 0, or the next run would call
+		// Last again and skip whatever happened in between.
 		if cursor, err = client.Events.Last(ctx); err != nil {
 			log.Fatal(err)
 		}
+		saveCursor(cursor)
 	}
 	for ev, err := range client.Events.Iterate(ctx, cursor, nil) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		// Process the event, then store ev.Sequence as the new cursor.
-		cursor = ev.Sequence
+		// Process the event (idempotently), then store its sequence.
+		saveCursor(ev.Sequence)
 	}
-	fmt.Println(cursor)
 }
 
 func ExampleReceiptsService_All() {

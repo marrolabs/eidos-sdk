@@ -101,9 +101,15 @@ Por omisión, hasta 3 reintentos con espera exponencial y fluctuación (500 ms a
 ## Sincronización por eventos
 
 ```go
-cursor := loadCursor(mode) // un cursor por modo: test y live son secuencias distintas
-if cursor == 0 {
-	cursor, err = client.Events.Last(ctx) // punto de partida sin historia; 0 si no hay eventos
+cursor, stored := loadCursor(mode) // un cursor por modo: test y live son secuencias distintas
+if !stored {
+	// Primera vez, sin historia: parta del evento más reciente (0 si no hay
+	// ninguno) y guárdelo YA, aunque sea 0; si no, la próxima corrida volvería a
+	// pedir Last y se saltaría lo ocurrido entre medias.
+	if cursor, err = client.Events.Last(ctx); err != nil {
+		return err
+	}
+	saveCursor(mode, cursor)
 }
 for ev, err := range client.Events.Iterate(ctx, cursor, nil) {
 	if err != nil {

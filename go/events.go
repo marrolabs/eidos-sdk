@@ -134,7 +134,9 @@ func (s *EventsService) Iterate(ctx context.Context, after int64, p *EventIterat
 }
 
 // Last returns the sequence of the newest event, or 0 when there is none: where
-// to start a synchronization that wants no history.
+// to start a synchronization that wants no history. Store it as the cursor right
+// away, even when it is 0, so a later run does not call Last again and skip
+// the events in between.
 func (s *EventsService) Last(ctx context.Context) (int64, error) {
 	one := int64(1)
 	page, err := s.list(ctx, &gen.ListEventsParams{Limit: &one})
