@@ -28,7 +28,7 @@ func TestReceiptsGetListAll(t *testing.T) {
 	s.Respond("get-receipt", fakeapi.JSON(200, one))
 	got, err := c.Receipts.Get(ctx, one["id"].(string))
 	require.NoError(t, err)
-	assert.Equal(t, one["id"], got.Id)
+	assert.Equal(t, one["id"], got.ID)
 
 	a, b, d := fakeapi.ID("rcp"), fakeapi.ID("rcp"), fakeapi.ID("rcp")
 	s.Respond("list-receipts", fakeapi.JSON(200, fakeapi.ReceiptList(true, receiptWithID(a))))
@@ -40,7 +40,7 @@ func TestReceiptsGetListAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, page.HasMore)
 	require.Len(t, page.Data, 1)
-	assert.Equal(t, a, page.Data[0].Id)
+	assert.Equal(t, a, page.Data[0].ID)
 	q := s.Requests("list-receipts")[0].Query
 	assert.Equal(t, "invoice", q.Get("type"))
 	assert.Equal(t, "rejected", q.Get("status"))
@@ -69,7 +69,7 @@ func TestReceiptsGetListAll(t *testing.T) {
 	var ids []string
 	for r, err := range c.Receipts.All(ctx, &eidos.ReceiptListParams{Status: "authorized"}) {
 		require.NoError(t, err)
-		ids = append(ids, r.Id)
+		ids = append(ids, r.ID)
 	}
 	assert.Equal(t, []string{a, b, d}, ids)
 	reqs := s.Requests("list-receipts")
@@ -90,7 +90,7 @@ func TestFindByReference(t *testing.T) {
 	r, found, err := c.Receipts.FindByReference(ctx, iss, "pedido-9")
 	require.NoError(t, err)
 	require.True(t, found)
-	assert.Equal(t, rec["id"], r.Id)
+	assert.Equal(t, rec["id"], r.ID)
 	q := s.Requests("list-receipts")[0].Query
 	assert.Equal(t, iss, q.Get("issuer_id"))
 	assert.Equal(t, "pedido-9", q.Get("reference"))
@@ -149,7 +149,7 @@ func TestReceiptsReissueWithoutBody(t *testing.T) {
 
 	r, err := c.Receipts.Reissue(ctx, id, &eidos.IssueOptions{IdempotencyKey: "reemision-1"})
 	require.NoError(t, err)
-	assert.NotEmpty(t, r.Id)
+	assert.NotEmpty(t, r.ID)
 	reqs := s.Requests("reissue-receipt")
 	require.Len(t, reqs, 2)
 	for _, q := range reqs {

@@ -35,12 +35,12 @@ reference := orderID
 vat := "4"               // código de IVA; vea client.Catalogs.TaxRates
 
 receipt, err := client.Invoices.Issue(ctx, eidos.InvoiceRequest{
-	IssuerId:      issuerID,
+	IssuerID:      issuerID,
 	EmissionPoint: eidos.EmissionPointInput{Establishment: "001", Point: "001"},
 	Reference:     &reference,
 	Buyer: eidos.BuyerInput{
-		IdType: eidos.BuyerInputIdTypeFinalConsumer,
-		Id:     "9999999999999",
+		IDType: eidos.BuyerInputIDTypeFinalConsumer,
+		ID:     "9999999999999",
 		Name:   "CONSUMIDOR FINAL",
 	},
 	Items: []eidos.ItemInput{{
@@ -136,6 +136,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 ```
 
 `webhooks.Verify` exige los bytes crudos (no un objeto ya interpretado), compara en tiempo constante, tolera 5 minutos de diferencia (fijo) y no decodifica la llave de base64. Errores: `ErrMissingSecret`, `ErrMalformedHeader`, `ErrTimestamp`, `ErrSignature`, `ErrBody`. Lo que le toca a usted: las entregas son «al menos una vez», así que descarte repetidos por `id`; ordene por `Sequence`; responda 2xx en menos de 10 segundos y haga el trabajo después; no registre la firma ni el cuerpo.
+
+## Modelos
+
+Cada esquema del contrato es un tipo de `eidos` con su nombre en Go: las iniciales van en mayúsculas (`IssuerID`, `UploadURL`, `RUC`, `SRIAuthorizationLookup`) y cada constante de una enumeración lleva el nombre de su tipo como prefijo (`eidos.LicenseTierTrial`, `eidos.WaitBodyReasonQueued`).
 
 ## Decimales
 

@@ -14,9 +14,9 @@ const schemaRefPrefix = "#/components/schemas/"
 
 // GenerateEvents returns the source of events_gen.go: an As<Schema> accessor on
 // Event for every schema of the contract's webhooks section (a schema shared by
-// several types gets one accessor serving them all) and the list of types whose
-// data is a Receipt.
-func GenerateEvents(spec []byte) ([]byte, error) {
+// several types gets one accessor serving them all; <Schema> is the Go name
+// gen.go gives it) and the list of types whose data is a Receipt.
+func GenerateEvents(spec, genSrc []byte) ([]byte, error) {
 	var doc struct {
 		Webhooks map[string]struct {
 			Post struct {
@@ -42,6 +42,10 @@ func GenerateEvents(spec []byte) ([]byte, error) {
 	if err := json.Unmarshal(spec, &doc); err != nil {
 		return nil, fmt.Errorf("contract: %w", err)
 	}
+	typeSpecs, _, err := parseGen(genSrc)
+	if err != nil {
+		return nil, err
+	}
 	if len(doc.Webhooks) == 0 {
 		return nil, errors.New("el contrato no trae la sección webhooks")
 	}
@@ -63,7 +67,11 @@ func GenerateEvents(spec []byte) ([]byte, error) {
 		if !ok {
 			return nil, fmt.Errorf("el webhook %s usa el esquema %s, que el contrato no define", typ, name)
 		}
-		bySchema[name] = append(bySchema[name], typ)
+		goName, err := goNameFor(name, typeSpecs)
+		if err != nil {
+			return nil, err
+		}
+		bySchema[goName] = append(bySchema[goName], typ)
 		if schema.Properties.Data.Ref == schemaRefPrefix+"Receipt" {
 			receiptTypes = append(receiptTypes, typ)
 		}

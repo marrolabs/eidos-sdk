@@ -319,8 +319,8 @@ func IdentificationResult(valid bool) map[string]any {
 	return map[string]any{"valid": false, "code": "party_ruc_invalid"}
 }
 
-// SriAuthorizationLookup is a valid body for get-sri-authorization.
-func SriAuthorizationLookup(accessKey string) map[string]any {
+// SRIAuthorizationLookup is a valid body for get-sri-authorization.
+func SRIAuthorizationLookup(accessKey string) map[string]any {
 	return map[string]any{
 		"access_key":    accessKey,
 		"status":        "authorized",

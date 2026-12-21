@@ -77,7 +77,7 @@ func (s *WebhookEndpointsService) AllDeliveries(ctx context.Context, endpointID 
 			q.StartingAfter = first
 		}
 		return s.Deliveries(ctx, endpointID, &q)
-	}, func(d WebhookDelivery) string { return d.Id })
+	}, func(d WebhookDelivery) string { return d.ID })
 }
 
 // RetryDelivery queues a new attempt of a delivery. It is not repeated after a

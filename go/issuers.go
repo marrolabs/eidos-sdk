@@ -64,7 +64,7 @@ func (s *IssuersService) All(ctx context.Context, p *IssuerListParams) iter.Seq2
 			q.StartingAfter = first
 		}
 		return s.List(ctx, &q)
-	}, func(i Issuer) string { return i.Id })
+	}, func(i Issuer) string { return i.ID })
 }
 
 // Get returns one issuer.

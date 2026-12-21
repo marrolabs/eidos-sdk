@@ -95,18 +95,18 @@ func TestReal(t *testing.T) {
 	}
 	t.Logf("issued, status %s", receipt.Status)
 
-	got, err := client.Receipts.Get(ctx, receipt.Id)
-	if err != nil || got.Id != receipt.Id {
+	got, err := client.Receipts.Get(ctx, receipt.ID)
+	if err != nil || got.ID != receipt.ID {
 		t.Fatalf("Receipts.Get: %v", err)
 	}
 	found, ok, err := client.Receipts.FindByReference(ctx, issuerID, reference)
-	if err != nil || !ok || found.Id != receipt.Id {
+	if err != nil || !ok || found.ID != receipt.ID {
 		t.Fatalf("FindByReference: found=%v err=%v", ok, err)
 	}
 
 	// Idempotent repeat: the same key and body return the same receipt.
 	again, err := client.Invoices.Issue(ctx, req, opts)
-	if err != nil || again.Id != receipt.Id {
+	if err != nil || again.ID != receipt.ID {
 		t.Fatalf("repeat with the same Idempotency-Key: %v", err)
 	}
 
@@ -114,30 +114,30 @@ func TestReal(t *testing.T) {
 	other := "sdk-real-" + randomChars(t, 12)
 	_, err = client.Invoices.Issue(ctx, req, &eidos.IssueOptions{IdempotencyKey: other})
 	var apiErr *eidos.Error
-	if !errors.Is(err, eidos.ErrReferenceTaken) || !errors.As(err, &apiErr) || apiErr.ReceiptID != receipt.Id {
+	if !errors.Is(err, eidos.ErrReferenceTaken) || !errors.As(err, &apiErr) || apiErr.ReceiptID != receipt.ID {
 		t.Fatalf("a repeated reference must give ErrReferenceTaken with its receipt, got %v", err)
 	}
 
 	// Wait for a final state, with pauses (never a tight loop).
 	for i := 0; i < 20 && got.Status != eidos.ReceiptStatusAuthorized && got.Status != eidos.ReceiptStatusRejected; i++ {
 		time.Sleep(3 * time.Second)
-		if got, err = client.Receipts.Get(ctx, receipt.Id); err != nil {
+		if got, err = client.Receipts.Get(ctx, receipt.ID); err != nil {
 			t.Fatalf("Receipts.Get: %v", err)
 		}
 	}
 	t.Logf("final status %s", got.Status)
 
 	if got.Status == eidos.ReceiptStatusAuthorized {
-		if xml, err := client.Receipts.XML(ctx, receipt.Id); err != nil || len(xml) == 0 {
+		if xml, err := client.Receipts.XML(ctx, receipt.ID); err != nil || len(xml) == 0 {
 			t.Fatalf("Receipts.XML: %v", err)
 		}
-		if ride, err := client.Receipts.RIDE(ctx, receipt.Id); err != nil || len(ride) == 0 {
+		if ride, err := client.Receipts.RIDE(ctx, receipt.ID); err != nil || len(ride) == 0 {
 			t.Fatalf("Receipts.RIDE: %v", err)
 		}
 	} else {
 		t.Log("XML and RIDE skipped: the receipt is not authorized yet")
 	}
-	if _, err := client.Receipts.Events(ctx, receipt.Id); err != nil {
+	if _, err := client.Receipts.Events(ctx, receipt.ID); err != nil {
 		t.Fatalf("Receipts.Events: %v", err)
 	}
 
@@ -196,12 +196,12 @@ func realInvoice(issuerID, est, pt, reference string, vat eidos.TaxRate) eidos.I
 	buyerName := "CONSUMIDOR FINAL"
 	vatCode := vat.Code
 	return eidos.InvoiceRequest{
-		IssuerId:      issuerID,
+		IssuerID:      issuerID,
 		EmissionPoint: eidos.EmissionPointInput{Establishment: est, Point: pt},
 		Reference:     &reference,
 		Buyer: eidos.BuyerInput{
-			IdType: eidos.BuyerInputIdTypeFinalConsumer,
-			Id:     "9999999999999",
+			IDType: eidos.BuyerInputIDTypeFinalConsumer,
+			ID:     "9999999999999",
 			Name:   buyerName,
 		},
 		Items: []eidos.ItemInput{{

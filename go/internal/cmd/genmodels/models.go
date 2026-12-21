@@ -48,34 +48,9 @@ func Generate(in Input) ([]byte, error) {
 		return nil, errors.New("SOURCE.json: contract.sha256 is empty")
 	}
 
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "gen.go", in.Gen, parser.ParseComments)
+	typeSpecs, consts, err := parseGen(in.Gen)
 	if err != nil {
-		return nil, fmt.Errorf("gen.go: %w", err)
-	}
-
-	typeSpecs := map[string]*ast.TypeSpec{}
-	consts := map[string][]string{} // type name -> constant names
-	for _, decl := range file.Decls {
-		gd, ok := decl.(*ast.GenDecl)
-		if !ok {
-			continue
-		}
-		for _, sp := range gd.Specs {
-			switch s := sp.(type) {
-			case *ast.TypeSpec:
-				typeSpecs[s.Name.Name] = s
-			case *ast.ValueSpec:
-				if gd.Tok != token.CONST {
-					continue
-				}
-				if id, ok := s.Type.(*ast.Ident); ok {
-					for _, n := range s.Names {
-						consts[id.Name] = append(consts[id.Name], n.Name)
-					}
-				}
-			}
-		}
+		return nil, err
 	}
 
 	schemas := make([]string, 0, len(spec.Components.Schemas))
@@ -89,12 +64,9 @@ func Generate(in Input) ([]byte, error) {
 	exported := map[string]string{} // Go name -> comment
 	var queue []string
 	for _, schema := range schemas {
-		// oapi-codegen names a schema's model after the schema (all of them are
-		// valid Go identifiers); its doc comment is the description, so the
-		// declaration is found by name.
-		goName := schema
-		if _, ok := typeSpecs[goName]; !ok {
-			return nil, fmt.Errorf("el esquema %s no tiene modelo en gen.go", schema)
+		goName, err := goNameFor(schema, typeSpecs)
+		if err != nil {
+			return nil, err
 		}
 		exported[goName] = commentFor(goName, schema, spec.Components.Schemas[schema].Description)
 		queue = append(queue, goName)
@@ -146,6 +118,63 @@ func Generate(in Input) ([]byte, error) {
 		}
 	}
 	return format.Source(b.Bytes())
+}
+
+// parseGen returns the type declarations of gen.go by name and, per type, the
+// names of its constants.
+func parseGen(src []byte) (map[string]*ast.TypeSpec, map[string][]string, error) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "gen.go", src, parser.ParseComments)
+	if err != nil {
+		return nil, nil, fmt.Errorf("gen.go: %w", err)
+	}
+	typeSpecs := map[string]*ast.TypeSpec{}
+	consts := map[string][]string{} // type name -> constant names
+	for _, decl := range file.Decls {
+		gd, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, sp := range gd.Specs {
+			switch s := sp.(type) {
+			case *ast.TypeSpec:
+				typeSpecs[s.Name.Name] = s
+			case *ast.ValueSpec:
+				if gd.Tok != token.CONST {
+					continue
+				}
+				if id, ok := s.Type.(*ast.Ident); ok {
+					for _, n := range s.Names {
+						consts[id.Name] = append(consts[id.Name], n.Name)
+					}
+				}
+			}
+		}
+	}
+	return typeSpecs, consts, nil
+}
+
+// goNameFor returns the Go name oapi-codegen gave a schema's model. Every
+// schema name is a valid Go identifier and the name normalizer
+// (ToCamelCaseWithInitialisms) only changes the case of its initialisms
+// (SriMessage becomes SRIMessage), so the model is the one declaration whose
+// name equals the schema's ignoring case; none or more than one is an error.
+func goNameFor(schema string, typeSpecs map[string]*ast.TypeSpec) (string, error) {
+	var found []string
+	for name := range typeSpecs {
+		if strings.EqualFold(name, schema) {
+			found = append(found, name)
+		}
+	}
+	switch len(found) {
+	case 1:
+		return found[0], nil
+	case 0:
+		return "", fmt.Errorf("el esquema %s no tiene modelo en gen.go", schema)
+	default:
+		sort.Strings(found)
+		return "", fmt.Errorf("el esquema %s tiene más de un modelo en gen.go: %s", schema, strings.Join(found, ", "))
+	}
 }
 
 func commentFor(goName, schema, description string) string {

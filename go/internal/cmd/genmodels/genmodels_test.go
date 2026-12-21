@@ -15,6 +15,7 @@ const toySpec = `{
   "components": {"schemas": {
     "Zeta": {"type": "object", "description": "Zeta has a description.\nSecond line."},
     "Alpha": {"type": "object"},
+    "SriThing": {"type": "object"},
     "Problem": {"type": "object", "properties": {"code": {"x-eidos-codes": [
       {"code": "invalid_api_key", "status": 401, "title": "Clave inválida"},
       {"code": "smtp_not_configured", "status": 409, "title": "Sin SMTP"}]}}}
@@ -51,6 +52,9 @@ type Zeta struct{ Items []Beta }
 // Problem defines model for Problem.
 type Problem struct{ Code string }
 
+// SRIThing defines model for SriThing.
+type SRIThing struct{}
+
 // IssueInvoiceParams is not reachable from a schema.
 type IssueInvoiceParams struct{ DryRun *bool }
 `
@@ -86,6 +90,8 @@ func TestDeterministic(t *testing.T) {
 		"type Zeta = gen.Zeta",
 		"AlphaKindOne = gen.AlphaKindOne",
 		"AlphaKindTwo = gen.AlphaKindTwo",
+		// The name normalizer spells initialisms in capitals: the alias follows gen.go.
+		"type SRIThing = gen.SRIThing",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q in:\n%s", want, s)
@@ -128,6 +134,14 @@ func TestFailsOnReachableCollision(t *testing.T) {
 	in.Gen = []byte(strings.Replace(toyGen, "type Beta struct{ N int }", "type Beta struct{ N Page }\n\n// Page is an inline type.\ntype Page struct{}", 1))
 	if _, err := Generate(in); err == nil || !strings.Contains(err.Error(), "Page") {
 		t.Errorf("error = %v, want one naming Page", err)
+	}
+}
+
+func TestFailsOnAmbiguousModel(t *testing.T) {
+	in := toy(t)
+	in.Gen = []byte(toyGen + "\n// SriThing is a second spelling.\ntype SriThing struct{}\n")
+	if _, err := Generate(in); err == nil || !strings.Contains(err.Error(), "SriThing") {
+		t.Errorf("error = %v, want one naming SriThing", err)
 	}
 }
 
@@ -230,23 +244,35 @@ const toyEventsSpec = `{
     "b.second": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/BEvent"}}}}}},
     "a.first": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AEvent"}}}}}},
     "a.third": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AEvent"}}}}}},
-    "c.fourth": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CEvent"}}}}}}
+    "c.fourth": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CEvent"}}}}}},
+    "d.fifth": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SriEvent"}}}}}}
   },
   "components": {"schemas": {
     "AEvent": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Receipt"}}},
     "BEvent": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Other"}}},
     "CEvent": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Receipt"}}},
+    "SriEvent": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Other"}}},
     "Receipt": {"type": "object"},
     "Other": {"type": "object"}
   }}
 }`
 
+const toyEventsGen = `package gen
+
+type AEvent struct{}
+type BEvent struct{}
+type CEvent struct{}
+type SRIEvent struct{}
+type Receipt struct{}
+type Other struct{}
+`
+
 func TestEventAccessorsCoverTheWebhooks(t *testing.T) {
-	a, err := GenerateEvents([]byte(toyEventsSpec))
+	a, err := GenerateEvents([]byte(toyEventsSpec), []byte(toyEventsGen))
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := GenerateEvents([]byte(toyEventsSpec))
+	b, err := GenerateEvents([]byte(toyEventsSpec), []byte(toyEventsGen))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +287,7 @@ func TestEventAccessorsCoverTheWebhooks(t *testing.T) {
 		t.Error("no generated header")
 	}
 	// One accessor per schema, the shared one once, with the types it serves, sorted.
-	for _, name := range []string{"AEvent", "BEvent", "CEvent"} {
+	for _, name := range []string{"AEvent", "BEvent", "CEvent", "SRIEvent"} {
 		if n := strings.Count(s, "func (e Event) As"+name+"()"); n != 1 {
 			t.Errorf("%s: %d accessors", name, n)
 		}
@@ -270,12 +296,18 @@ func TestEventAccessorsCoverTheWebhooks(t *testing.T) {
 		`decodeEvent[AEvent](e, "AEvent", "a.first", "a.third")`,
 		`decodeEvent[BEvent](e, "BEvent", "b.second")`,
 		`decodeEvent[CEvent](e, "CEvent", "c.fourth")`,
+		// The accessor and the type follow gen.go's spelling of the schema.
+		`func (e Event) AsSRIEvent() (*SRIEvent, error)`,
+		`decodeEvent[SRIEvent](e, "SRIEvent", "d.fifth")`,
 		// The types whose data is a Receipt, derived from the contract.
 		`var receiptDataEventTypes = []string{"a.first", "a.third", "c.fourth"}`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %s in\n%s", want, s)
 		}
+	}
+	if _, err := GenerateEvents([]byte(toyEventsSpec), []byte("not go")); err == nil {
+		t.Error("a broken gen.go was accepted")
 	}
 	if strings.Index(s, "AsAEvent") > strings.Index(s, "AsBEvent") {
 		t.Error("accessors are not sorted by schema")
@@ -286,8 +318,9 @@ func TestEventAccessorsCoverTheWebhooks(t *testing.T) {
 		"missing ref":  `{"webhooks": {"x.y": {"post": {"requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}}}}}, "components": {"schemas": {}}}`,
 		"missing type": `{"webhooks": {"x.y": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Nope"}}}}}}}, "components": {"schemas": {}}}`,
 		"not json":     `{`,
+		"no model":     `{"webhooks": {"x.y": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Ghost"}}}}}}}, "components": {"schemas": {"Ghost": {}}}}`,
 	} {
-		if _, err := GenerateEvents([]byte(spec)); err == nil {
+		if _, err := GenerateEvents([]byte(spec), []byte(toyEventsGen)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}

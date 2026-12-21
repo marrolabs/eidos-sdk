@@ -12,21 +12,21 @@ type AccountService struct{ c *Client }
 // SMTP returns the account's SMTP configuration. Secrets are never returned.
 func (s *AccountService) SMTP(ctx context.Context) (*SMTPSettings, error) {
 	return callJSON[SMTPSettings](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.GetSmtpAccount(ctx)
+		return s.c.gen.GetSMTPAccount(ctx)
 	})
 }
 
 // PutSMTP sets the account's SMTP configuration (a PUT: repeating it is harmless).
 func (s *AccountService) PutSMTP(ctx context.Context, req SMTPSettingsRequest) (*SMTPSettings, error) {
 	return callJSON[SMTPSettings](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.PutSmtpAccount(ctx, req)
+		return s.c.gen.PutSMTPAccount(ctx, req)
 	})
 }
 
 // DeleteSMTP removes the account's SMTP configuration.
 func (s *AccountService) DeleteSMTP(ctx context.Context) error {
 	return callNoContent(ctx, classRead, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.DeleteSmtpAccount(ctx)
+		return s.c.gen.DeleteSMTPAccount(ctx)
 	})
 }
 
@@ -34,7 +34,7 @@ func (s *AccountService) DeleteSMTP(ctx context.Context) error {
 // repeated after a network failure.
 func (s *AccountService) TestSMTP(ctx context.Context, req SMTPTestRequest) (*SMTPTestAccepted, error) {
 	return callJSON[SMTPTestAccepted](ctx, classUnsafe, http.StatusAccepted, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.TestSmtpAccount(ctx, req)
+		return s.c.gen.TestSMTPAccount(ctx, req)
 	})
 }
 

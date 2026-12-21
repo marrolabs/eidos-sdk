@@ -64,10 +64,10 @@ func TestAccessors(t *testing.T) {
 	auth := parse("receipt.authorized")
 	got, err := auth.AsReceiptStatusEvent()
 	require.NoError(t, err)
-	assert.Equal(t, auth.ID, got.Id)
+	assert.Equal(t, auth.ID, got.ID)
 	assert.Equal(t, auth.Sequence, got.Sequence)
 	assert.Equal(t, "receipt.authorized", string(got.Type))
-	assert.NotEmpty(t, got.Data.Id)
+	assert.NotEmpty(t, got.Data.ID)
 
 	_, err = parse("webhook.test").AsReceiptStatusEvent()
 	require.Error(t, err)
@@ -76,7 +76,7 @@ func TestAccessors(t *testing.T) {
 	for _, typ := range []string{"receipt.authorized", "receipt.rejected", "receipt.delayed", "receipt.needs_attention"} {
 		r, err := parse(typ).Receipt()
 		require.NoError(t, err, typ)
-		assert.NotEmpty(t, r.Id, typ)
+		assert.NotEmpty(t, r.ID, typ)
 	}
 	for _, typ := range []string{"receipt.email_failed", "webhook.test", "license.renewed", "issuer.certificate_changed"} {
 		_, err := parse(typ).Receipt()
@@ -87,7 +87,7 @@ func TestAccessors(t *testing.T) {
 		ID string `json:"id"`
 	}
 	require.NoError(t, auth.DecodeData(&data))
-	assert.Equal(t, got.Data.Id, data.ID)
+	assert.Equal(t, got.Data.ID, data.ID)
 	var wrong []int
 	assert.Error(t, auth.DecodeData(&wrong))
 	assert.Error(t, auth.DecodeData(nil))

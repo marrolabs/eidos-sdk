@@ -46,8 +46,8 @@ func TestCatalogs(t *testing.T) {
 	require.NotNil(t, w)
 	require.Len(t, w.Renta, 1)
 	assert.Equal(t, "303", w.Renta[0].Code)
-	require.Len(t, w.Iva, 1)
-	assert.Equal(t, "30.00", w.Iva[0].Percentage.String())
+	require.Len(t, w.IVA, 1)
+	assert.Equal(t, "30.00", w.IVA[0].Percentage.String())
 }
 
 func TestCatalogsAreRepeatedAfterAHangup(t *testing.T) {
@@ -64,7 +64,7 @@ func TestIdentificationsValidateIsRepeatedLikeARead(t *testing.T) {
 	ctx := context.Background()
 	s := fakeapi.New(t)
 	c := emissionClient(t, s)
-	req := eidos.IdentificationRequest{IdType: eidos.IdentificationRequestIdTypeRuc, Id: "1790000002001"}
+	req := eidos.IdentificationRequest{IDType: eidos.IdentificationRequestIDTypeRUC, ID: "1790000002001"}
 
 	s.Respond("validate-identification", fakeapi.Hangup(), fakeapi.JSON(200, fakeapi.IdentificationResult(true)))
 	r, err := c.Identifications.Validate(ctx, req)
@@ -95,14 +95,14 @@ func TestSRIAuthorization(t *testing.T) {
 		fakeapi.Raw(503, "application/problem+json",
 			rawJSON(t, map[string]any{"type": "https://api.eidos.marrolabs.com/errors/sri_unavailable", "title": "sri_unavailable", "status": 503, "code": "sri_unavailable", "request_id": "req_edge"}),
 			http.Header{"Retry-After": {"1"}}),
-		fakeapi.JSON(200, fakeapi.SriAuthorizationLookup(key)))
+		fakeapi.JSON(200, fakeapi.SRIAuthorizationLookup(key)))
 	start := time.Now()
 	l, err := c.SRI.Authorization(ctx, key)
 	require.NoError(t, err)
 	require.NotNil(t, l)
 	assert.GreaterOrEqual(t, time.Since(start), time.Second)
 	assert.Equal(t, key, l.AccessKey)
-	assert.Equal(t, eidos.SriAuthorizationLookupStatus("authorized"), l.Status)
+	assert.Equal(t, eidos.SRIAuthorizationLookupStatus("authorized"), l.Status)
 	reqs := s.Requests("get-sri-authorization")
 	require.Len(t, reqs, 2)
 	assert.Equal(t, "/v1/sri/authorizations/"+key, reqs[1].Path)

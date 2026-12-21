@@ -11,6 +11,7 @@ Generado desde el contrato del 2026-12-20 (SHA-256 `f7e3836b259a1f68dde2b6f2a2dc
 - Las 57 operaciones de `/v1` en servicios tipados (`Invoices`, `Receipts`, `Issuers`, `Events`, `WebhookEndpoints`, ...) y `Client.Do` para lo que aún no tenga servicio.
 - Emisión con `IdempotencyKey` (propia o generada, la misma en cada reintento) y `Wait` (`Prefer: wait=N`).
 - Reintentos con espera exponencial y `Retry-After`; un `POST` sin clave nunca se repite tras un error de red.
+- Modelos generados con nombres de Go: iniciales en mayúsculas (`IssuerID`, `UploadURL`, `RUC`, `SRIAuthorizationLookup`) y cada constante de enumeración con el prefijo de su tipo (`LicenseTierTrial`, `WaitBodyReasonQueued`, `CertificateChangedDataChangeRemoved`).
 - Errores tipados (`Error`, `ConnectionError`, `DecodeError`) con `errors.Is` por código.
 - Decimales con su texto exacto (`eidos.Decimal`); jamás `float64`.
 - Paginación (`All`) y sincronización por eventos (`Events.Last`, `Events.Iterate`).

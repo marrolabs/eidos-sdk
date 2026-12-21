@@ -134,7 +134,7 @@ func TestEventsGetAndList(t *testing.T) {
 	assert.Equal(t, "/v1/events/"+id, s.Requests("get-event")[0].Path)
 	r, err := got.Receipt()
 	require.NoError(t, err)
-	assert.NotEmpty(t, r.Id)
+	assert.NotEmpty(t, r.ID)
 
 	s.Respond("get-event", fakeapi.Problem(404, "not_found", nil))
 	_, err = c.Events.Get(ctx, id)

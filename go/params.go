@@ -29,7 +29,7 @@ func (p *ReceiptListParams) toGen() (*gen.ListReceiptsParams, error) {
 		v := gen.ListReceiptsParamsStatus(p.Status)
 		out.Status = &v
 	}
-	out.IssuerId = optString(p.IssuerID)
+	out.IssuerID = optString(p.IssuerID)
 	out.Reference = optString(p.Reference)
 	out.StartingAfter = optString(p.StartingAfter)
 	for _, d := range []struct {

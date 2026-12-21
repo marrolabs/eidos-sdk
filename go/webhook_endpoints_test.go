@@ -47,7 +47,7 @@ func TestWebhookEndpointCreateIsNotRepeated(t *testing.T) {
 	ctx := context.Background()
 	s := fakeapi.New(t)
 	c := emissionClient(t, s)
-	req := eidos.CreateWebhookRequest{Url: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}}
+	req := eidos.CreateWebhookRequest{URL: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}}
 
 	s.Respond("create-webhook-endpoint", fakeapi.Hangup())
 	_, err := c.WebhookEndpoints.Create(ctx, req)
@@ -65,7 +65,7 @@ func TestWebhookEndpointCreateIsNotRepeated(t *testing.T) {
 	got, err := c.WebhookEndpoints.Create(ctx, req)
 	require.NoError(t, err)
 	require.NotNil(t, got)
-	assert.Equal(t, created["id"], got.Id)
+	assert.Equal(t, created["id"], got.ID)
 	assert.Equal(t, created["secret"], got.Secret)
 	r := s.Requests("create-webhook-endpoint")[2]
 	assert.Equal(t, "POST", r.Method)
@@ -124,7 +124,7 @@ func TestWebhookDeliveriesAndAll(t *testing.T) {
 	require.NotNil(t, page)
 	assert.True(t, page.HasMore)
 	require.Len(t, page.Data, 1)
-	assert.Equal(t, a, page.Data[0].Id)
+	assert.Equal(t, a, page.Data[0].ID)
 	r := s.Requests("list-webhook-deliveries")[0]
 	assert.Equal(t, "/v1/webhook-endpoints/"+whe+"/deliveries", r.Path)
 	assert.Equal(t, "5", r.Query.Get("limit"))
@@ -140,7 +140,7 @@ func TestWebhookDeliveriesAndAll(t *testing.T) {
 	var ids []string
 	for it, err := range c.WebhookEndpoints.AllDeliveries(ctx, whe, nil) {
 		require.NoError(t, err)
-		ids = append(ids, it.Id)
+		ids = append(ids, it.ID)
 	}
 	assert.Equal(t, []string{a, b, d}, ids)
 	reqs := s.Requests("list-webhook-deliveries")
@@ -158,15 +158,15 @@ func TestCreatedSecretNeverPrinted(t *testing.T) {
 	require.True(t, strings.HasPrefix(sig, "whsec"+"_"))
 
 	s.Respond("create-webhook-endpoint", fakeapi.JSON(201, created))
-	got, err := c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{Url: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}})
+	got, err := c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{URL: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}})
 	require.NoError(t, err)
 	assert.Equal(t, sig, got.Secret)
 
 	// Everything the test would show (the value, its formatting, an error) stays free of the signing value.
 	var out bytes.Buffer
-	fmt.Fprintf(&out, "%v %+v", got.Id, got.Mode)
+	fmt.Fprintf(&out, "%v %+v", got.ID, got.Mode)
 	s.Respond("create-webhook-endpoint", fakeapi.Problem(409, "webhook_limit_reached", nil))
-	_, err = c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{Url: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}})
+	_, err = c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{URL: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}})
 	require.Error(t, err)
 	fmt.Fprintf(&out, " %v %+v", err, err)
 	assert.NotContains(t, out.String(), sig)

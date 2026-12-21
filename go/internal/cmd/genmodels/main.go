@@ -48,7 +48,7 @@ func run(spec, source, genFile, out string) error {
 	if err := os.WriteFile(filepath.Join(out, "errors_gen.go"), e, 0o644); err != nil {
 		return err
 	}
-	ev, err := GenerateEvents(in.Spec)
+	ev, err := GenerateEvents(in.Spec, in.Gen)
 	if err != nil {
 		return err
 	}

@@ -57,7 +57,7 @@ func (s *ReceiptsService) All(ctx context.Context, p *ReceiptListParams) iter.Se
 			q.StartingAfter = first
 		}
 		return s.List(ctx, &q)
-	}, func(r Receipt) string { return r.Id })
+	}, func(r Receipt) string { return r.ID })
 }
 
 // FindByReference returns the receipt of the issuer with that exact reference, and
@@ -108,7 +108,7 @@ func (s *ReceiptsService) Requeue(ctx context.Context, id string) (*Receipt, err
 // XML returns the receipt's signed XML.
 func (s *ReceiptsService) XML(ctx context.Context, id string) ([]byte, error) {
 	return download(ctx, "application/xml", func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.GetReceiptXml(ctx, id)
+		return s.c.gen.GetReceiptXML(ctx, id)
 	})
 }
 

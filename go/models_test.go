@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"os"
 	"os/exec"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -150,7 +151,20 @@ func TestEverySchemaHasAPublicAlias(t *testing.T) {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		target, ok := aliasTarget(pkg.Scope().Lookup(name))
+		// The name normalizer spells initialisms in capitals (SriMessage is
+		// SRIMessage): the alias is the one public name equal to the schema's
+		// ignoring case.
+		var found []string
+		for _, n := range pkg.Scope().Names() {
+			if strings.EqualFold(n, name) {
+				found = append(found, n)
+			}
+		}
+		if len(found) != 1 {
+			t.Errorf("schema %s: public names %v, want exactly one", name, found)
+			continue
+		}
+		target, ok := aliasTarget(pkg.Scope().Lookup(found[0]))
 		if !ok {
 			t.Errorf("schema %s is not an alias in package eidos", name)
 			continue
@@ -299,5 +313,52 @@ func TestNoFloatInPublicAPI(t *testing.T) {
 	}
 	if exported == 0 {
 		t.Fatal("no exported names")
+	}
+}
+
+// lowerInitialism finds a word Go spells in capitals written in mixed case
+// (IssuerId, UploadUrl, Ruc, SriMessage): the generated names must read like
+// the hand-written ones (IssuerID, RequestID).
+var lowerInitialism = regexp.MustCompile(`(Id|Url|Uri|Ruc|Sri|Iva|Smtp|Api|Xml|Html|Json|Http)([A-Z0-9]|$)`)
+
+func TestGeneratedNamesFollowGoConventions(t *testing.T) {
+	pkg := publicPackage(t)
+	scope := pkg.Scope()
+	consts := 0
+	for _, name := range scope.Names() {
+		obj := scope.Lookup(name)
+		if !obj.Exported() {
+			continue
+		}
+		if lowerInitialism.MatchString(name) {
+			t.Errorf("%s spells an initialism in mixed case", name)
+		}
+		if c, ok := obj.(*types.Const); ok {
+			// An enumeration constant carries its type's name, so a value such
+			// as "removed" or "30" never becomes a bare eidos.Removed or eidos.N30.
+			if n, ok := c.Type().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == genPath {
+				consts++
+				if !strings.HasPrefix(name, n.Obj().Name()) {
+					t.Errorf("constant %s lacks the prefix of its type %s", name, n.Obj().Name())
+				}
+			}
+			continue
+		}
+		target, ok := aliasTarget(obj)
+		if !ok || target.Obj().Pkg().Path() != genPath {
+			continue
+		}
+		st, ok := target.Underlying().(*types.Struct)
+		if !ok {
+			continue
+		}
+		for field := range st.Fields() {
+			if field.Exported() && lowerInitialism.MatchString(field.Name()) {
+				t.Errorf("%s.%s spells an initialism in mixed case", name, field.Name())
+			}
+		}
+	}
+	if consts == 0 {
+		t.Fatal("no enumeration constant was re-exported")
 	}
 }

@@ -9,21 +9,21 @@ import (
 // secrets are never returned, only whether they are set.
 func (s *IssuersService) SMTP(ctx context.Context, issuerID string) (*SMTPSettings, error) {
 	return callJSON[SMTPSettings](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.GetSmtpIssuer(ctx, issuerID)
+		return s.c.gen.GetSMTPIssuer(ctx, issuerID)
 	})
 }
 
 // PutSMTP sets the issuer's SMTP configuration (a PUT: repeating it is harmless).
 func (s *IssuersService) PutSMTP(ctx context.Context, issuerID string, req SMTPSettingsRequest) (*SMTPSettings, error) {
 	return callJSON[SMTPSettings](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.PutSmtpIssuer(ctx, issuerID, req)
+		return s.c.gen.PutSMTPIssuer(ctx, issuerID, req)
 	})
 }
 
 // DeleteSMTP removes the issuer's SMTP configuration.
 func (s *IssuersService) DeleteSMTP(ctx context.Context, issuerID string) error {
 	return callNoContent(ctx, classRead, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.DeleteSmtpIssuer(ctx, issuerID)
+		return s.c.gen.DeleteSMTPIssuer(ctx, issuerID)
 	})
 }
 
@@ -31,7 +31,7 @@ func (s *IssuersService) DeleteSMTP(ctx context.Context, issuerID string) error 
 // repeated after a network failure; read the result with SMTP (last_test).
 func (s *IssuersService) TestSMTP(ctx context.Context, issuerID string, req SMTPTestRequest) (*SMTPTestAccepted, error) {
 	return callJSON[SMTPTestAccepted](ctx, classUnsafe, http.StatusAccepted, func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.TestSmtpIssuer(ctx, issuerID, req)
+		return s.c.gen.TestSMTPIssuer(ctx, issuerID, req)
 	})
 }
 

@@ -125,14 +125,14 @@ func errorFromResponse(status int, h http.Header, body []byte, truncated bool) *
 	}
 	e.Problem, e.members = &p, members
 	e.Code, e.Title, e.Type = p.Code, p.Title, p.Type
-	if p.RequestId != "" {
-		e.RequestID = p.RequestId
+	if p.RequestID != "" {
+		e.RequestID = p.RequestID
 	}
 	e.Detail = deref(p.Detail)
 	if p.Errors != nil {
 		e.Errors = *p.Errors
 	}
-	e.ReceiptID, e.IssuerID, e.EmissionPointID = deref(p.ReceiptId), deref(p.IssuerId), deref(p.EmissionPointId)
+	e.ReceiptID, e.IssuerID, e.EmissionPointID = deref(p.ReceiptID), deref(p.IssuerID), deref(p.EmissionPointID)
 	if p.RetryAfter != nil && *p.RetryAfter > 0 {
 		e.RetryAfter = clampSeconds(int64(*p.RetryAfter))
 	}

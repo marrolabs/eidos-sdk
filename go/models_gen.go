@@ -19,15 +19,15 @@ type AttentionBody = gen.AttentionBody
 // BuyerInput is the contract's BuyerInput schema.
 type BuyerInput = gen.BuyerInput
 
-// BuyerInputIdType is a type the contract's schemas use.
-type BuyerInputIdType = gen.BuyerInputIdType
+// BuyerInputIDType is a type the contract's schemas use.
+type BuyerInputIDType = gen.BuyerInputIDType
 
 const (
-	BuyerInputIdTypeCedula        = gen.BuyerInputIdTypeCedula
-	BuyerInputIdTypeFinalConsumer = gen.BuyerInputIdTypeFinalConsumer
-	BuyerInputIdTypeForeign       = gen.BuyerInputIdTypeForeign
-	BuyerInputIdTypePassport      = gen.BuyerInputIdTypePassport
-	BuyerInputIdTypeRuc           = gen.BuyerInputIdTypeRuc
+	BuyerInputIDTypeCedula        = gen.BuyerInputIDTypeCedula
+	BuyerInputIDTypeFinalConsumer = gen.BuyerInputIDTypeFinalConsumer
+	BuyerInputIDTypeForeign       = gen.BuyerInputIDTypeForeign
+	BuyerInputIDTypePassport      = gen.BuyerInputIDTypePassport
+	BuyerInputIDTypeRUC           = gen.BuyerInputIDTypeRUC
 )
 
 // CatalogEntry is the contract's CatalogEntry schema.
@@ -53,9 +53,9 @@ type CertificateChangedData = gen.CertificateChangedData
 type CertificateChangedDataChange = gen.CertificateChangedDataChange
 
 const (
-	Removed  = gen.Removed
-	Replaced = gen.Replaced
-	Uploaded = gen.Uploaded
+	CertificateChangedDataChangeRemoved  = gen.CertificateChangedDataChangeRemoved
+	CertificateChangedDataChangeReplaced = gen.CertificateChangedDataChangeReplaced
+	CertificateChangedDataChangeUploaded = gen.CertificateChangedDataChangeUploaded
 )
 
 // CertificateChangedEvent is the contract's CertificateChangedEvent schema.
@@ -271,13 +271,13 @@ type FieldError = gen.FieldError
 // GuideCarrierInput is the contract's GuideCarrierInput schema.
 type GuideCarrierInput = gen.GuideCarrierInput
 
-// GuideCarrierInputIdType is a type the contract's schemas use.
-type GuideCarrierInputIdType = gen.GuideCarrierInputIdType
+// GuideCarrierInputIDType is a type the contract's schemas use.
+type GuideCarrierInputIDType = gen.GuideCarrierInputIDType
 
 const (
-	GuideCarrierInputIdTypeCedula   = gen.GuideCarrierInputIdTypeCedula
-	GuideCarrierInputIdTypePassport = gen.GuideCarrierInputIdTypePassport
-	GuideCarrierInputIdTypeRuc      = gen.GuideCarrierInputIdTypeRuc
+	GuideCarrierInputIDTypeCedula   = gen.GuideCarrierInputIDTypeCedula
+	GuideCarrierInputIDTypePassport = gen.GuideCarrierInputIDTypePassport
+	GuideCarrierInputIDTypeRUC      = gen.GuideCarrierInputIDTypeRUC
 )
 
 // GuideItemInput is the contract's GuideItemInput schema.
@@ -295,15 +295,15 @@ type IVACodeEntry = gen.IVACodeEntry
 // IdentificationRequest is the contract's IdentificationRequest schema.
 type IdentificationRequest = gen.IdentificationRequest
 
-// IdentificationRequestIdType is a type the contract's schemas use.
-type IdentificationRequestIdType = gen.IdentificationRequestIdType
+// IdentificationRequestIDType is a type the contract's schemas use.
+type IdentificationRequestIDType = gen.IdentificationRequestIDType
 
 const (
-	IdentificationRequestIdTypeCedula        = gen.IdentificationRequestIdTypeCedula
-	IdentificationRequestIdTypeFinalConsumer = gen.IdentificationRequestIdTypeFinalConsumer
-	IdentificationRequestIdTypeForeign       = gen.IdentificationRequestIdTypeForeign
-	IdentificationRequestIdTypePassport      = gen.IdentificationRequestIdTypePassport
-	IdentificationRequestIdTypeRuc           = gen.IdentificationRequestIdTypeRuc
+	IdentificationRequestIDTypeCedula        = gen.IdentificationRequestIDTypeCedula
+	IdentificationRequestIDTypeFinalConsumer = gen.IdentificationRequestIDTypeFinalConsumer
+	IdentificationRequestIDTypeForeign       = gen.IdentificationRequestIDTypeForeign
+	IdentificationRequestIDTypePassport      = gen.IdentificationRequestIDTypePassport
+	IdentificationRequestIDTypeRUC           = gen.IdentificationRequestIDTypeRUC
 )
 
 // IdentificationResult is the contract's IdentificationResult schema.
@@ -313,10 +313,10 @@ type IdentificationResult = gen.IdentificationResult
 type IdentificationResultCode = gen.IdentificationResultCode
 
 const (
-	PartyCedulaInvalid   = gen.PartyCedulaInvalid
-	PartyFinalConsumerId = gen.PartyFinalConsumerId
-	PartyPassportInvalid = gen.PartyPassportInvalid
-	PartyRucInvalid      = gen.PartyRucInvalid
+	IdentificationResultCodePartyCedulaInvalid   = gen.IdentificationResultCodePartyCedulaInvalid
+	IdentificationResultCodePartyFinalConsumerID = gen.IdentificationResultCodePartyFinalConsumerID
+	IdentificationResultCodePartyPassportInvalid = gen.IdentificationResultCodePartyPassportInvalid
+	IdentificationResultCodePartyRUCInvalid      = gen.IdentificationResultCodePartyRUCInvalid
 )
 
 // InvoiceRequest is the contract's InvoiceRequest schema.
@@ -359,17 +359,17 @@ const (
 type IssuerRimpe = gen.IssuerRimpe
 
 const (
-	Emprendedor    = gen.Emprendedor
-	NegocioPopular = gen.NegocioPopular
+	IssuerRimpeEmprendedor    = gen.IssuerRimpeEmprendedor
+	IssuerRimpeNegocioPopular = gen.IssuerRimpeNegocioPopular
 )
 
-// IssuerSmtpSource is a type the contract's schemas use.
-type IssuerSmtpSource = gen.IssuerSmtpSource
+// IssuerSMTPSource is a type the contract's schemas use.
+type IssuerSMTPSource = gen.IssuerSMTPSource
 
 const (
-	IssuerSmtpSourceAccount = gen.IssuerSmtpSourceAccount
-	IssuerSmtpSourceIssuer  = gen.IssuerSmtpSourceIssuer
-	IssuerSmtpSourceNone    = gen.IssuerSmtpSourceNone
+	IssuerSMTPSourceAccount = gen.IssuerSMTPSourceAccount
+	IssuerSMTPSourceIssuer  = gen.IssuerSMTPSourceIssuer
+	IssuerSMTPSourceNone    = gen.IssuerSMTPSourceNone
 )
 
 // IssuerUpdateRequest is the contract's IssuerUpdateRequest schema.
@@ -405,9 +405,9 @@ type LicenseExpiringData = gen.LicenseExpiringData
 type LicenseExpiringDataThresholdDays = gen.LicenseExpiringDataThresholdDays
 
 const (
-	N1  = gen.N1
-	N30 = gen.N30
-	N7  = gen.N7
+	LicenseExpiringDataThresholdDaysN1  = gen.LicenseExpiringDataThresholdDaysN1
+	LicenseExpiringDataThresholdDaysN30 = gen.LicenseExpiringDataThresholdDaysN30
+	LicenseExpiringDataThresholdDaysN7  = gen.LicenseExpiringDataThresholdDaysN7
 )
 
 // LicenseExpiringEvent is the contract's LicenseExpiringEvent schema.
@@ -460,8 +460,8 @@ type LicenseQuotaData = gen.LicenseQuotaData
 type LicenseQuotaDataThresholdPercent = gen.LicenseQuotaDataThresholdPercent
 
 const (
-	N100 = gen.N100
-	N80  = gen.N80
+	LicenseQuotaDataThresholdPercentN100 = gen.LicenseQuotaDataThresholdPercentN100
+	LicenseQuotaDataThresholdPercentN80  = gen.LicenseQuotaDataThresholdPercentN80
 )
 
 // LicenseQuotaEvent is the contract's LicenseQuotaEvent schema.
@@ -521,12 +521,12 @@ const (
 type LicenseTier = gen.LicenseTier
 
 const (
-	Custom       = gen.Custom
-	Integrator   = gen.Integrator
-	Internal     = gen.Internal
-	Professional = gen.Professional
-	Starter      = gen.Starter
-	Trial        = gen.Trial
+	LicenseTierCustom       = gen.LicenseTierCustom
+	LicenseTierIntegrator   = gen.LicenseTierIntegrator
+	LicenseTierInternal     = gen.LicenseTierInternal
+	LicenseTierProfessional = gen.LicenseTierProfessional
+	LicenseTierStarter      = gen.LicenseTierStarter
+	LicenseTierTrial        = gen.LicenseTierTrial
 )
 
 // LicenseUsage is the contract's LicenseUsage schema.
@@ -576,7 +576,7 @@ const (
 type ProblemLimit = gen.ProblemLimit
 
 const (
-	ProblemLimitIva = gen.ProblemLimitIva
+	ProblemLimitIVA = gen.ProblemLimitIVA
 )
 
 // PurchaseSettlementReissueRequest is the contract's PurchaseSettlementReissueRequest schema.
@@ -704,21 +704,21 @@ type ReimbursementInput = gen.ReimbursementInput
 type ReimbursementInputSupplierKind = gen.ReimbursementInputSupplierKind
 
 const (
-	Company = gen.Company
-	Person  = gen.Person
+	ReimbursementInputSupplierKindCompany = gen.ReimbursementInputSupplierKindCompany
+	ReimbursementInputSupplierKindPerson  = gen.ReimbursementInputSupplierKindPerson
 )
 
 // ReimbursementSupplierInput is the contract's ReimbursementSupplierInput schema.
 type ReimbursementSupplierInput = gen.ReimbursementSupplierInput
 
-// ReimbursementSupplierInputIdType is a type the contract's schemas use.
-type ReimbursementSupplierInputIdType = gen.ReimbursementSupplierInputIdType
+// ReimbursementSupplierInputIDType is a type the contract's schemas use.
+type ReimbursementSupplierInputIDType = gen.ReimbursementSupplierInputIDType
 
 const (
-	ReimbursementSupplierInputIdTypeCedula   = gen.ReimbursementSupplierInputIdTypeCedula
-	ReimbursementSupplierInputIdTypeForeign  = gen.ReimbursementSupplierInputIdTypeForeign
-	ReimbursementSupplierInputIdTypePassport = gen.ReimbursementSupplierInputIdTypePassport
-	ReimbursementSupplierInputIdTypeRuc      = gen.ReimbursementSupplierInputIdTypeRuc
+	ReimbursementSupplierInputIDTypeCedula   = gen.ReimbursementSupplierInputIDTypeCedula
+	ReimbursementSupplierInputIDTypeForeign  = gen.ReimbursementSupplierInputIDTypeForeign
+	ReimbursementSupplierInputIDTypePassport = gen.ReimbursementSupplierInputIDTypePassport
+	ReimbursementSupplierInputIDTypeRUC      = gen.ReimbursementSupplierInputIDTypeRUC
 )
 
 // ReissuePlan is the contract's ReissuePlan schema.
@@ -771,8 +771,8 @@ const (
 type SMTPSettingsRequestProvider = gen.SMTPSettingsRequestProvider
 
 const (
-	Google    = gen.Google
-	Microsoft = gen.Microsoft
+	SMTPSettingsRequestProviderGoogle    = gen.SMTPSettingsRequestProviderGoogle
+	SMTPSettingsRequestProviderMicrosoft = gen.SMTPSettingsRequestProviderMicrosoft
 )
 
 // SMTPSettingsScope is a type the contract's schemas use.
@@ -787,8 +787,8 @@ const (
 type SMTPSettingsSecurity = gen.SMTPSettingsSecurity
 
 const (
-	Starttls = gen.Starttls
-	Tls      = gen.Tls
+	SMTPSettingsSecurityStarttls = gen.SMTPSettingsSecurityStarttls
+	SMTPSettingsSecurityTLS      = gen.SMTPSettingsSecurityTLS
 )
 
 // SMTPTestAccepted is the contract's SMTPTestAccepted schema.
@@ -816,6 +816,43 @@ const (
 	SMTPTestResultStatusSent    = gen.SMTPTestResultStatusSent
 )
 
+// SRIAuthorizationLookup is the contract's SriAuthorizationLookup schema.
+type SRIAuthorizationLookup = gen.SRIAuthorizationLookup
+
+// SRIAuthorizationLookupStatus is a type the contract's schemas use.
+type SRIAuthorizationLookupStatus = gen.SRIAuthorizationLookupStatus
+
+const (
+	SRIAuthorizationLookupStatusAuthorized    = gen.SRIAuthorizationLookupStatusAuthorized
+	SRIAuthorizationLookupStatusInProcess     = gen.SRIAuthorizationLookupStatusInProcess
+	SRIAuthorizationLookupStatusNotAuthorized = gen.SRIAuthorizationLookupStatusNotAuthorized
+	SRIAuthorizationLookupStatusUnknown       = gen.SRIAuthorizationLookupStatusUnknown
+)
+
+// SRIMessage is the contract's SriMessage schema.
+type SRIMessage = gen.SRIMessage
+
+// SRIServiceStates is the contract's SriServiceStates schema.
+type SRIServiceStates = gen.SRIServiceStates
+
+// SRIServiceStatesAuthorization is a type the contract's schemas use.
+type SRIServiceStatesAuthorization = gen.SRIServiceStatesAuthorization
+
+const (
+	SRIServiceStatesAuthorizationDegraded    = gen.SRIServiceStatesAuthorizationDegraded
+	SRIServiceStatesAuthorizationDown        = gen.SRIServiceStatesAuthorizationDown
+	SRIServiceStatesAuthorizationOperational = gen.SRIServiceStatesAuthorizationOperational
+)
+
+// SRIServiceStatesReception is a type the contract's schemas use.
+type SRIServiceStatesReception = gen.SRIServiceStatesReception
+
+const (
+	SRIServiceStatesReceptionDegraded    = gen.SRIServiceStatesReceptionDegraded
+	SRIServiceStatesReceptionDown        = gen.SRIServiceStatesReceptionDown
+	SRIServiceStatesReceptionOperational = gen.SRIServiceStatesReceptionOperational
+)
+
 // ServiceStatus is the contract's ServiceStatus schema.
 type ServiceStatus = gen.ServiceStatus
 
@@ -833,64 +870,27 @@ type SettlementItemInput = gen.SettlementItemInput
 // SettlementSupplierInput is the contract's SettlementSupplierInput schema.
 type SettlementSupplierInput = gen.SettlementSupplierInput
 
-// SettlementSupplierInputIdType is a type the contract's schemas use.
-type SettlementSupplierInputIdType = gen.SettlementSupplierInputIdType
+// SettlementSupplierInputIDType is a type the contract's schemas use.
+type SettlementSupplierInputIDType = gen.SettlementSupplierInputIDType
 
 const (
-	SettlementSupplierInputIdTypeCedula        = gen.SettlementSupplierInputIdTypeCedula
-	SettlementSupplierInputIdTypeFinalConsumer = gen.SettlementSupplierInputIdTypeFinalConsumer
-	SettlementSupplierInputIdTypePassport      = gen.SettlementSupplierInputIdTypePassport
-	SettlementSupplierInputIdTypeRuc           = gen.SettlementSupplierInputIdTypeRuc
-)
-
-// SriAuthorizationLookup is the contract's SriAuthorizationLookup schema.
-type SriAuthorizationLookup = gen.SriAuthorizationLookup
-
-// SriAuthorizationLookupStatus is a type the contract's schemas use.
-type SriAuthorizationLookupStatus = gen.SriAuthorizationLookupStatus
-
-const (
-	SriAuthorizationLookupStatusAuthorized    = gen.SriAuthorizationLookupStatusAuthorized
-	SriAuthorizationLookupStatusInProcess     = gen.SriAuthorizationLookupStatusInProcess
-	SriAuthorizationLookupStatusNotAuthorized = gen.SriAuthorizationLookupStatusNotAuthorized
-	SriAuthorizationLookupStatusUnknown       = gen.SriAuthorizationLookupStatusUnknown
-)
-
-// SriMessage is the contract's SriMessage schema.
-type SriMessage = gen.SriMessage
-
-// SriServiceStates is the contract's SriServiceStates schema.
-type SriServiceStates = gen.SriServiceStates
-
-// SriServiceStatesAuthorization is a type the contract's schemas use.
-type SriServiceStatesAuthorization = gen.SriServiceStatesAuthorization
-
-const (
-	SriServiceStatesAuthorizationDegraded    = gen.SriServiceStatesAuthorizationDegraded
-	SriServiceStatesAuthorizationDown        = gen.SriServiceStatesAuthorizationDown
-	SriServiceStatesAuthorizationOperational = gen.SriServiceStatesAuthorizationOperational
-)
-
-// SriServiceStatesReception is a type the contract's schemas use.
-type SriServiceStatesReception = gen.SriServiceStatesReception
-
-const (
-	SriServiceStatesReceptionDegraded    = gen.SriServiceStatesReceptionDegraded
-	SriServiceStatesReceptionDown        = gen.SriServiceStatesReceptionDown
-	SriServiceStatesReceptionOperational = gen.SriServiceStatesReceptionOperational
+	SettlementSupplierInputIDTypeCedula        = gen.SettlementSupplierInputIDTypeCedula
+	SettlementSupplierInputIDTypeFinalConsumer = gen.SettlementSupplierInputIDTypeFinalConsumer
+	SettlementSupplierInputIDTypePassport      = gen.SettlementSupplierInputIDTypePassport
+	SettlementSupplierInputIDTypeRUC           = gen.SettlementSupplierInputIDTypeRUC
 )
 
 // SupplierInput is the contract's SupplierInput schema.
 type SupplierInput = gen.SupplierInput
 
-// SupplierInputIdType is a type the contract's schemas use.
-type SupplierInputIdType = gen.SupplierInputIdType
+// SupplierInputIDType is a type the contract's schemas use.
+type SupplierInputIDType = gen.SupplierInputIDType
 
 const (
-	SupplierInputIdTypeCedula        = gen.SupplierInputIdTypeCedula
-	SupplierInputIdTypeFinalConsumer = gen.SupplierInputIdTypeFinalConsumer
-	SupplierInputIdTypePassport      = gen.SupplierInputIdTypePassport
-	SupplierInputIdTypeRuc           = gen.SupplierInputIdTypeRuc
+	SupplierInputIDTypeCedula        = gen.SupplierInputIDTypeCedula
+	SupplierInputIDTypeFinalConsumer = gen.SupplierInputIDTypeFinalConsumer
+	SupplierInputIDTypePassport      = gen.SupplierInputIDTypePassport
+	SupplierInputIDTypeRUC           = gen.SupplierInputIDTypeRUC
 )
 
 // SupportBody is the contract's SupportBody schema.
@@ -929,9 +929,9 @@ type SupportTaxBody = gen.SupportTaxBody
 type SupportTaxBodyTax = gen.SupportTaxBodyTax
 
 const (
+	SupportTaxBodyTaxIVA    = gen.SupportTaxBodyTaxIVA
 	SupportTaxBodyTaxIce    = gen.SupportTaxBodyTaxIce
 	SupportTaxBodyTaxIrbpnr = gen.SupportTaxBodyTaxIrbpnr
-	SupportTaxBodyTaxIva    = gen.SupportTaxBodyTaxIva
 )
 
 // SupportTaxInput is the contract's SupportTaxInput schema.
@@ -941,9 +941,9 @@ type SupportTaxInput = gen.SupportTaxInput
 type SupportTaxInputTax = gen.SupportTaxInputTax
 
 const (
+	SupportTaxInputTaxIVA    = gen.SupportTaxInputTaxIVA
 	SupportTaxInputTaxIce    = gen.SupportTaxInputTaxIce
 	SupportTaxInputTaxIrbpnr = gen.SupportTaxInputTaxIrbpnr
-	SupportTaxInputTaxIva    = gen.SupportTaxInputTaxIva
 )
 
 // TaxRate is the contract's TaxRate schema.
@@ -991,10 +991,10 @@ type WaitBody = gen.WaitBody
 type WaitBodyReason = gen.WaitBodyReason
 
 const (
-	AwaitingAuthorization = gen.AwaitingAuthorization
-	EidosUnavailable      = gen.EidosUnavailable
-	Queued                = gen.Queued
-	SriUnavailable        = gen.SriUnavailable
+	WaitBodyReasonAwaitingAuthorization = gen.WaitBodyReasonAwaitingAuthorization
+	WaitBodyReasonEidosUnavailable      = gen.WaitBodyReasonEidosUnavailable
+	WaitBodyReasonQueued                = gen.WaitBodyReasonQueued
+	WaitBodyReasonSRIUnavailable        = gen.WaitBodyReasonSRIUnavailable
 )
 
 // WebhookAttempt is the contract's WebhookAttempt schema.
@@ -1078,7 +1078,7 @@ type WithholdingLineInput = gen.WithholdingLineInput
 type WithholdingLineInputTax = gen.WithholdingLineInputTax
 
 const (
-	WithholdingLineInputTaxIva   = gen.WithholdingLineInputTaxIva
+	WithholdingLineInputTaxIVA   = gen.WithholdingLineInputTaxIVA
 	WithholdingLineInputTaxRenta = gen.WithholdingLineInputTaxRenta
 )
 

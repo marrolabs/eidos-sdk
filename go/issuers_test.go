@@ -27,7 +27,7 @@ func TestIssuersGetListAll(t *testing.T) {
 	s.Respond("get-issuer", fakeapi.JSON(200, one))
 	got, err := c.Issuers.Get(ctx, one["id"].(string))
 	require.NoError(t, err)
-	assert.Equal(t, one["id"], got.Id)
+	assert.Equal(t, one["id"], got.ID)
 	assert.Equal(t, "/v1/issuers/"+one["id"].(string), s.Requests("get-issuer")[0].Path)
 
 	a, b, d := fakeapi.ID("iss"), fakeapi.ID("iss"), fakeapi.ID("iss")
@@ -36,7 +36,7 @@ func TestIssuersGetListAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, page.HasMore)
 	require.Len(t, page.Data, 1)
-	assert.Equal(t, a, page.Data[0].Id)
+	assert.Equal(t, a, page.Data[0].ID)
 	q := s.Requests("list-issuers")[0].Query
 	assert.Equal(t, "5", q.Get("limit"))
 	assert.NotEmpty(t, q.Get("starting_after"))
@@ -56,7 +56,7 @@ func TestIssuersGetListAll(t *testing.T) {
 	var ids []string
 	for i, err := range c.Issuers.All(ctx, nil) {
 		require.NoError(t, err)
-		ids = append(ids, i.Id)
+		ids = append(ids, i.ID)
 	}
 	assert.Equal(t, []string{a, b, d}, ids)
 	reqs := s.Requests("list-issuers")
@@ -72,10 +72,10 @@ func TestIssuersCreateUpdate(t *testing.T) {
 
 	s.Respond("create-issuer", fakeapi.JSON(201, fakeapi.Issuer()))
 	created, err := c.Issuers.Create(ctx, eidos.IssuerCreateRequest{
-		Ruc: "1790000002001", BusinessName: "Empresa de Prueba S.A.", MainAddress: "Calle 1", EstablishmentAddress: "Calle 1",
+		RUC: "1790000002001", BusinessName: "Empresa de Prueba S.A.", MainAddress: "Calle 1", EstablishmentAddress: "Calle 1",
 	})
 	require.NoError(t, err)
-	assert.NotEmpty(t, created.Id)
+	assert.NotEmpty(t, created.ID)
 	var sent map[string]any
 	require.NoError(t, json.Unmarshal(s.Requests("create-issuer")[0].Body, &sent))
 	assert.Equal(t, "1790000002001", sent["ruc"])
@@ -83,7 +83,7 @@ func TestIssuersCreateUpdate(t *testing.T) {
 	// A duplicate RUC names the existing issuer.
 	existing := fakeapi.ID("iss")
 	s.Respond("create-issuer", fakeapi.Problem(409, "issuer_exists", map[string]any{"issuer_id": existing}))
-	_, err = c.Issuers.Create(ctx, eidos.IssuerCreateRequest{Ruc: "1790000002001", BusinessName: "x", MainAddress: "x", EstablishmentAddress: "x"})
+	_, err = c.Issuers.Create(ctx, eidos.IssuerCreateRequest{RUC: "1790000002001", BusinessName: "x", MainAddress: "x", EstablishmentAddress: "x"})
 	require.ErrorIs(t, err, eidos.ErrIssuerExists)
 	var e *eidos.Error
 	require.ErrorAs(t, err, &e)
@@ -95,7 +95,7 @@ func TestIssuersCreateUpdate(t *testing.T) {
 	name := "Otro Nombre S.A."
 	up, err := c.Issuers.Update(ctx, id, eidos.IssuerUpdateRequest{BusinessName: &name})
 	require.NoError(t, err)
-	assert.Equal(t, id, up.Id)
+	assert.Equal(t, id, up.ID)
 	r := s.Requests("update-issuer")[0]
 	assert.Equal(t, "PATCH", r.Method)
 	assert.Equal(t, "/v1/issuers/"+id, r.Path)
@@ -111,7 +111,7 @@ func TestEmissionPoints(t *testing.T) {
 	s.Respond("create-emission-point", fakeapi.JSON(201, fakeapi.EmissionPoint()))
 	p, err := c.Issuers.CreateEmissionPoint(ctx, iss, eidos.EmissionPointCreateRequest{Establishment: "001", Point: "002"})
 	require.NoError(t, err)
-	assert.NotEmpty(t, p.Id)
+	assert.NotEmpty(t, p.ID)
 	r := s.Requests("create-emission-point")[0]
 	assert.Equal(t, "/v1/issuers/"+iss+"/emission-points", r.Path)
 	assert.JSONEq(t, `{"establishment":"001","point":"002"}`, string(r.Body))
@@ -173,7 +173,7 @@ func TestRequestCertificateUpload(t *testing.T) {
 		fakeapi.JSON(201, fakeapi.CertificateUpload(s.URL(), fakeapi.ID("eup"))))
 	up, err := c.Issuers.RequestCertificateUpload(ctx, iss)
 	require.NoError(t, err)
-	assert.Contains(t, up.UploadUrl, "/v1/certificate-uploads/eup_")
+	assert.Contains(t, up.UploadURL, "/v1/certificate-uploads/eup_")
 	reqs := s.Requests("create-certificate-upload")
 	require.Len(t, reqs, 3)
 	assert.Equal(t, "POST", reqs[2].Method)
@@ -205,7 +205,7 @@ func TestLogo(t *testing.T) {
 	s.Respond("put-issuer-logo", fakeapi.JSON(200, issuerWithID(iss)))
 	got, err := c.Issuers.PutLogo(ctx, iss, image)
 	require.NoError(t, err)
-	assert.Equal(t, iss, got.Id)
+	assert.Equal(t, iss, got.ID)
 	r := s.Requests("put-issuer-logo")[0]
 	assert.Equal(t, "PUT", r.Method)
 	var sent map[string]string

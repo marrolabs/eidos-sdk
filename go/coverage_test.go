@@ -93,7 +93,7 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 		{"list-issuers", fakeapi.JSON(200, fakeapi.IssuerList(false)), func() error { return discard(c.Issuers.List(ctx, nil)) }},
 		{"get-issuer", fakeapi.JSON(200, fakeapi.Issuer()), func() error { return discard(c.Issuers.Get(ctx, iss)) }},
 		{"create-issuer", fakeapi.JSON(201, fakeapi.Issuer()), func() error {
-			return discard(c.Issuers.Create(ctx, eidos.IssuerCreateRequest{Ruc: "1790000002001", BusinessName: name, MainAddress: "Calle 1", EstablishmentAddress: "Calle 1"}))
+			return discard(c.Issuers.Create(ctx, eidos.IssuerCreateRequest{RUC: "1790000002001", BusinessName: name, MainAddress: "Calle 1", EstablishmentAddress: "Calle 1"}))
 		}},
 		{"update-issuer", fakeapi.JSON(200, fakeapi.Issuer()), func() error {
 			return discard(c.Issuers.Update(ctx, iss, eidos.IssuerUpdateRequest{BusinessName: &name}))
@@ -139,7 +139,7 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 	calls = append(calls,
 		facadeCall{"list-webhook-endpoints", fakeapi.JSON(200, fakeapi.WebhookEndpointList()), func() error { return discard(c.WebhookEndpoints.List(ctx)) }},
 		facadeCall{"create-webhook-endpoint", fakeapi.JSON(201, fakeapi.WebhookEndpointCreated()), func() error {
-			return discard(c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{Url: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}}))
+			return discard(c.WebhookEndpoints.Create(ctx, eidos.CreateWebhookRequest{URL: "https://example.com/hooks/eidos", Events: []string{"receipt.authorized"}}))
 		}},
 		facadeCall{"delete-webhook-endpoint", empty, func() error { return c.WebhookEndpoints.Delete(ctx, whe) }},
 		facadeCall{"test-webhook-endpoint", fakeapi.JSON(202, fakeapi.WebhookDelivery()), func() error { return discard(c.WebhookEndpoints.Test(ctx, whe)) }},
@@ -154,9 +154,9 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 		facadeCall{"list-tax-rates", fakeapi.JSON(200, fakeapi.TaxRateList()), func() error { return discard(c.Catalogs.TaxRates(ctx)) }},
 		facadeCall{"list-withholding-codes", fakeapi.JSON(200, fakeapi.WithholdingCatalog()), func() error { return discard(c.Catalogs.WithholdingCodes(ctx)) }},
 		facadeCall{"validate-identification", fakeapi.JSON(200, fakeapi.IdentificationResult(true)), func() error {
-			return discard(c.Identifications.Validate(ctx, eidos.IdentificationRequest{IdType: eidos.IdentificationRequestIdTypeRuc, Id: "1790000002001"}))
+			return discard(c.Identifications.Validate(ctx, eidos.IdentificationRequest{IDType: eidos.IdentificationRequestIDTypeRUC, ID: "1790000002001"}))
 		}},
-		facadeCall{"get-sri-authorization", fakeapi.JSON(200, fakeapi.SriAuthorizationLookup(strings.Repeat("1", 49))), func() error {
+		facadeCall{"get-sri-authorization", fakeapi.JSON(200, fakeapi.SRIAuthorizationLookup(strings.Repeat("1", 49))), func() error {
 			return discard(c.SRI.Authorization(ctx, strings.Repeat("1", 49)))
 		}},
 		facadeCall{"get-license", fakeapi.JSON(200, fakeapi.License()), func() error { return discard(c.License.Get(ctx)) }},

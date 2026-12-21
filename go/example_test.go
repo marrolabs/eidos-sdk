@@ -45,12 +45,12 @@ func ExampleInvoicesService_Issue() {
 
 	vat := "4"
 	req := eidos.InvoiceRequest{
-		IssuerId:      "iss_...", // your issuer
+		IssuerID:      "iss_...", // your issuer
 		EmissionPoint: eidos.EmissionPointInput{Establishment: "001", Point: "001"},
 		Reference:     &reference,
 		Buyer: eidos.BuyerInput{
-			IdType: eidos.BuyerInputIdTypeFinalConsumer,
-			Id:     "9999999999999",
+			IDType: eidos.BuyerInputIDTypeFinalConsumer,
+			ID:     "9999999999999",
 			Name:   "CONSUMIDOR FINAL",
 		},
 		Items: []eidos.ItemInput{{

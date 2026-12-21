@@ -207,7 +207,7 @@ func TestBodyFixturesValidate(t *testing.T) {
 	for op, body := range map[string]map[string]any{
 		"list-countries": CatalogList(), "list-identification-types": CatalogList(), "list-payment-methods": CatalogList(),
 		"list-tax-rates": TaxRateList(), "list-withholding-codes": WithholdingCatalog(), "get-license": License(),
-		"get-usage": Usage("2026-11"), "get-sri-authorization": SriAuthorizationLookup(strings.Repeat("1", 49)),
+		"get-usage": Usage("2026-11"), "get-sri-authorization": SRIAuthorizationLookup(strings.Repeat("1", 49)),
 	} {
 		s.Respond(op, JSON(200, body))
 	}

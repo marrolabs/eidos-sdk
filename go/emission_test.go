@@ -171,7 +171,7 @@ func TestIssueSendsTheKeyAndPrefer(t *testing.T) {
 			r, err := k.issue(c, raw, &eidos.IssueOptions{IdempotencyKey: given, Wait: 5 * time.Second})
 			require.NoError(t, err)
 			require.NotNil(t, r)
-			assert.NotEmpty(t, r.Id)
+			assert.NotEmpty(t, r.ID)
 			_, err = k.issue(c, raw, &eidos.IssueOptions{IdempotencyKey: given + "-2"})
 			require.NoError(t, err)
 
