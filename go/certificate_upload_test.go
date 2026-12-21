@@ -6,9 +6,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -26,7 +28,7 @@ import (
 type uploadKit struct {
 	p12    []byte
 	phrase string
-	token  string
+	id     string
 	link   string
 }
 
@@ -40,30 +42,46 @@ func randomBytes(t testing.TB, n int) []byte {
 
 func newUploadKit(t testing.TB, s *fakeapi.Server) uploadKit {
 	t.Helper()
-	token := fakeapi.ID("eup")
+	tail := fakeapi.ID("eup")
 	return uploadKit{
 		p12:    randomBytes(t, 300),
 		phrase: hex.EncodeToString(randomBytes(t, 12)),
-		token:  token,
-		link:   s.URL() + "/v1/certificate-uploads/" + token,
+		id:     tail,
+		link:   s.URL() + "/v1/certificate-uploads/" + tail,
 	}
 }
 
 // leaks lists what an error text must never carry for this kit.
 func (k uploadKit) leaks() []string {
 	return []string{
-		k.token, k.link, k.phrase, string(k.p12),
+		k.id, k.link, k.phrase, string(k.p12),
 		base64.StdEncoding.EncodeToString(k.p12), hex.EncodeToString(k.p12),
 	}
+}
+
+func slogForm[H slog.Handler](newHandler func(io.Writer, *slog.HandlerOptions) H, name string, v any) string {
+	var buf bytes.Buffer
+	slog.New(newHandler(&buf, nil)).Error("fallo", name, v)
+	return buf.String()
 }
 
 func assertNoLeak(t *testing.T, k uploadKit, err error, what string) {
 	t.Helper()
 	require.Error(t, err, what)
-	forms := []string{fmt.Sprintf("%v", err), fmt.Sprintf("%+v", err), fmt.Sprintf("%#v", err), err.Error()}
+	forms := []string{
+		fmt.Sprintf("%v", err), fmt.Sprintf("%+v", err), fmt.Sprintf("%#v", err), fmt.Sprintf("%s", err), err.Error(),
+		slogForm(slog.NewJSONHandler, "err", err), slogForm(slog.NewTextHandler, "err", err),
+	}
+	if b, merr := json.Marshal(err); merr == nil {
+		forms = append(forms, string(b))
+	}
 	var e *eidos.Error
 	if errors.As(err, &e) {
-		forms = append(forms, fmt.Sprintf("%v", *e), fmt.Sprintf("%+v", *e), fmt.Sprintf("%#v", *e))
+		forms = append(forms, fmt.Sprintf("%v", *e), fmt.Sprintf("%+v", *e), fmt.Sprintf("%#v", *e),
+			slogForm(slog.NewJSONHandler, "err", *e), slogForm(slog.NewTextHandler, "err", *e))
+		if b, merr := json.Marshal(*e); merr == nil {
+			forms = append(forms, string(b))
+		}
 	}
 	for _, f := range forms {
 		for _, secret := range k.leaks() {
@@ -76,38 +94,34 @@ func TestUploadOnlyToTheBaseLink(t *testing.T) {
 	s := fakeapi.New(t)
 	c := emissionClient(t, s)
 	k := newUploadKit(t, s)
-	otherHost := "http://example.invalid/v1/certificate-uploads/" + k.token
 	for name, link := range map[string]string{
-		"other host":       otherHost,
+		"other host":       "http://example.invalid/v1/certificate-uploads/" + k.id,
 		"other port":       strings.Replace(k.link, "127.0.0.1:", "127.0.0.1:1", 1),
 		"other scheme":     strings.Replace(k.link, "http://", "https://", 1),
-		"other path":       s.URL() + "/v1/receipts/" + k.token,
-		"path prefix":      s.URL() + "/x/v1/certificate-uploads/" + k.token,
+		"other path":       s.URL() + "/v1/receipts/" + k.id,
+		"path prefix":      s.URL() + "/x/v1/certificate-uploads/" + k.id,
 		"query":            k.link + "?a=1",
 		"empty query":      k.link + "?",
 		"fragment":         k.link + "#f",
 		"userinfo":         strings.Replace(k.link, "http://", "http://u@", 1),
-		"uppercase":        s.URL() + "/v1/certificate-uploads/eup_" + strings.ToUpper(strings.TrimPrefix(k.token, "eup_")),
-		"no prefix":        s.URL() + "/v1/certificate-uploads/" + strings.TrimPrefix(k.token, "eup_"),
+		"uppercase":        s.URL() + "/v1/certificate-uploads/eup_" + strings.ToUpper(strings.TrimPrefix(k.id, "eup_")),
+		"no prefix":        s.URL() + "/v1/certificate-uploads/" + strings.TrimPrefix(k.id, "eup_"),
 		"empty token":      s.URL() + "/v1/certificate-uploads/eup_",
 		"no token":         s.URL() + "/v1/certificate-uploads/",
 		"nested":           k.link + "/x",
-		"dot segment":      s.URL() + "/v1/certificate-uploads/../" + k.token,
+		"dot segment":      s.URL() + "/v1/certificate-uploads/../" + k.id,
 		"encoded slash":    s.URL() + "/v1/certificate-uploads/eup_a%2fb",
 		"trailing newline": k.link + "\n",
 		"leading space":    " " + k.link,
 		"empty":            "",
-		"relative":         "/v1/certificate-uploads/" + k.token,
+		"relative":         "/v1/certificate-uploads/" + k.id,
 	} {
 		_, err := c.Issuers.UploadCertificate(context.Background(), link, k.p12, k.phrase)
 		require.ErrorIs(t, err, eidos.ErrInvalidArgument, name)
-		assert.NotContains(t, err.Error(), link+"x", name)
-		if link != "" {
-			assert.NotContains(t, err.Error(), link, name)
-		}
+		assert.Contains(t, err.Error(), "enlace de subida", name, "a fixed message")
+		assert.NotContains(t, err.Error(), strings.TrimPrefix(s.URL(), "http://"), name)
 		assertNoLeak(t, k, err, name)
 	}
-	_ = otherHost
 	assert.Empty(t, s.Operations(), "the fake received nothing")
 }
 
@@ -154,7 +168,7 @@ func TestUploadShape(t *testing.T) {
 	require.Len(t, reqs, 1)
 	r := reqs[0]
 	assert.Equal(t, "PUT", r.Method)
-	assert.Equal(t, "/v1/certificate-uploads/"+k.token, r.Path)
+	assert.Equal(t, "/v1/certificate-uploads/"+k.id, r.Path)
 	assert.Empty(t, r.Header.Get("Authorization"), "the link is the credential: no API key is sent")
 	assert.Empty(t, r.Query)
 
@@ -205,6 +219,8 @@ func TestUploadRetries(t *testing.T) {
 		for _, r := range reqs {
 			assert.Empty(t, r.Header.Get("Authorization"))
 		}
+		assert.Equal(t, reqs[0].Body, reqs[1].Body, "the repeat sends the same bytes")
+		assert.Equal(t, reqs[0].Header.Get("Content-Type"), reqs[1].Header.Get("Content-Type"))
 	})
 	t.Run("another 503 is not repeated", func(t *testing.T) {
 		s := fakeapi.New(t)
@@ -247,15 +263,45 @@ func TestUploadNeverLeaks(t *testing.T) {
 		_, err := c.Issuers.UploadCertificate(ctx, k.link, k.p12, k.phrase)
 		assertNoLeak(t, k, err, "server error")
 	}
-	for name, link := range map[string]string{"foreign": "http://example.invalid/" + k.token, "query": k.link + "?x=1"} {
+	for name, link := range map[string]string{"foreign": "http://example.invalid/" + k.id, "query": k.link + "?x=1"} {
 		_, err := c.Issuers.UploadCertificate(ctx, link, k.p12, k.phrase)
 		assertNoLeak(t, k, err, name)
 	}
 	_, err := c.Issuers.UploadCertificate(ctx, k.link, k.p12, "")
 	assertNoLeak(t, k, err, "empty phrase")
-	var cancelled context.CancelFunc
-	cctx, cancelled := context.WithCancel(ctx)
-	cancelled()
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
 	_, err = c.Issuers.UploadCertificate(cctx, k.link, k.p12, k.phrase)
 	assertNoLeak(t, k, err, "cancelled")
+}
+
+func TestUploadScrubsTheLinkFromServerErrors(t *testing.T) {
+	ctx := context.Background()
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	echo := "enlace " + k.link + " con " + k.id + " y " + k.phrase
+	body := rawJSON(t, map[string]any{
+		"type": "https://api.eidos.marrolabs.com/errors/validation_failed", "title": "Titulo " + echo, "status": 422,
+		"code": "validation_failed", "request_id": "req_edge", "detail": "Detalle " + echo,
+		"errors": []any{map[string]any{"code": "invalid", "field": k.id, "message": "Mensaje " + echo, "detail": echo}},
+		"nota":   echo, k.id: "clave", "anidado": map[string]any{"lista": []any{echo}},
+	})
+	s.Respond("upload-certificate", fakeapi.Raw(422, "application/problem+json", body, http.Header{}))
+	_, err := c.Issuers.UploadCertificate(ctx, k.link, k.p12, k.phrase)
+	require.Error(t, err)
+	assertNoLeak(t, k, err, "echoing server")
+
+	var e *eidos.Error
+	require.ErrorAs(t, err, &e)
+	assert.Equal(t, 422, e.Status)
+	assert.Equal(t, "validation_failed", e.Code, "the code survives")
+	assert.Equal(t, "req_edge", e.RequestID)
+	require.Len(t, e.Errors, 1)
+	assert.Contains(t, e.Detail, "[enlace de subida]")
+	assert.Contains(t, e.Errors[0].Message, "[enlace de subida]")
+	raw, ok := e.Member("nota")
+	require.True(t, ok)
+	assert.NotContains(t, string(raw), k.id)
+	assert.ErrorIs(t, err, eidos.ErrValidationFailed)
 }
