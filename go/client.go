@@ -75,6 +75,8 @@ type Client struct {
 	DeliveryGuides      *DeliveryGuidesService
 	PurchaseSettlements *PurchaseSettlementsService
 	Issuers             *IssuersService
+	Account             *AccountService
+	WebhookEndpoints    *WebhookEndpointsService
 }
 
 // NewClient builds a client; exactly one of WithAPIKey and WithAPIKeyFunc is required.

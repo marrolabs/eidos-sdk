@@ -194,6 +194,15 @@ func TestBodyFixturesValidate(t *testing.T) {
 	s.Respond("list-issuers", JSON(200, IssuerList(true, Issuer())))
 	s.Respond("get-issuer", JSON(200, Issuer()))
 	s.Respond("create-emission-point", JSON(201, EmissionPoint()))
+	s.Respond("get-smtp-issuer", JSON(200, SMTPSettings(ID("iss"))))
+	s.Respond("get-smtp-account", JSON(200, SMTPSettings("")))
+	s.Respond("test-smtp-account", JSON(202, SMTPTestAccepted()))
+	s.Respond("get-email-template-issuer", JSON(200, EmailTemplate(ID("iss"))))
+	s.Respond("get-email-template-account", JSON(200, EmailTemplate("")))
+	s.Respond("list-webhook-endpoints", JSON(200, WebhookEndpointList(WebhookEndpoint())))
+	s.Respond("create-webhook-endpoint", JSON(201, WebhookEndpointCreated()))
+	s.Respond("list-webhook-deliveries", JSON(200, WebhookDeliveryList(true, WebhookDelivery())))
+	s.Respond("test-webhook-endpoint", JSON(202, WebhookDelivery()))
 	s.Respond("create-certificate-upload", JSON(201, CertificateUpload(s.URL(), ID("eup"))))
 	b, err := json.Marshal(InvoiceRequest())
 	require.NoError(t, err)
@@ -216,6 +225,17 @@ func TestBodyFixturesValidate(t *testing.T) {
 	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/issuers/"+ID("iss"), "", ah).StatusCode)
 	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/issuers/"+ID("iss")+"/emission-points", `{"establishment":"001","point":"002"}`, h).StatusCode)
 	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/issuers/"+ID("iss")+"/certificate-uploads", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/issuers/"+ID("iss")+"/smtp", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/smtp", "", ah).StatusCode)
+	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/smtp/test", "{}", h).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/issuers/"+ID("iss")+"/email-template", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/email-template", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/webhook-endpoints", "", ah).StatusCode)
+	wb, err := json.Marshal(map[string]any{"url": "https://example.com/hooks/eidos", "events": []string{"receipt.authorized"}})
+	require.NoError(t, err)
+	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/webhook-endpoints", string(wb), h).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/webhook-endpoints/"+ID("whe")+"/deliveries", "", ah).StatusCode)
+	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/webhook-endpoints/"+ID("whe")+"/test", "", h).StatusCode)
 	var mp bytes.Buffer
 	mw := multipart.NewWriter(&mp)
 	fw, _ := mw.CreateFormFile("p12", "f.p12")
@@ -226,9 +246,9 @@ func TestBodyFixturesValidate(t *testing.T) {
 }
 
 func TestIDsMatchThePatterns(t *testing.T) {
-	re := regexp.MustCompile(`^(iss|rcp|evt|eup)_[0-3][0-9a-hjkmnp-tv-z]{25}$`)
+	re := regexp.MustCompile(`^(iss|rcp|evt|eup|whe|whd)_[0-3][0-9a-hjkmnp-tv-z]{25}$`)
 	seen := map[string]bool{}
-	for _, p := range []string{"iss", "rcp", "evt", "eup"} {
+	for _, p := range []string{"iss", "rcp", "evt", "eup", "whe", "whd"} {
 		for range 50 {
 			id := ID(p)
 			assert.Regexp(t, re, id)

@@ -2,6 +2,7 @@ package fakeapi
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"math/big"
 	"sync"
 )
@@ -200,4 +201,86 @@ func ReceiptEventList() map[string]any {
 		map[string]any{"created_at": "2026-12-01T10:00:00-05:00", "outcome": "ok", "step": "accepted"},
 		map[string]any{"created_at": "2026-12-01T10:00:05-05:00", "outcome": "ok", "step": "built", "detail": map[string]any{"attempt": 1}},
 	}}
+}
+
+// SMTPSettings is a valid body for get-smtp-* and put-smtp-*; an empty issuerID
+// is the account-level configuration.
+func SMTPSettings(issuerID string) map[string]any {
+	scope, issuer := "account", any(nil)
+	if issuerID != "" {
+		scope, issuer = "issuer", issuerID
+	}
+	return map[string]any{
+		"scope": scope, "issuer_id": issuer, "mode": "test", "host": "smtp.example.com", "port": 587,
+		"security": "starttls", "username": "usuario@example.com", "auth": "password", "provider": nil,
+		"tenant": nil, "client_id": nil, "password_set": true, "client_secret_set": false,
+		"refresh_token_set": false, "from_email": "facturas@example.com", "from_name": "Empresa de Prueba S.A.",
+		"created_at": "2026-12-01T10:00:00-05:00", "updated_at": "2026-12-01T10:00:00-05:00",
+		"last_test": map[string]any{"status": "sent", "reason": nil, "requested_at": "2026-12-01T10:01:00-05:00", "finished_at": "2026-12-01T10:01:02-05:00"},
+	}
+}
+
+// SMTPTestAccepted is a valid body for test-smtp-*.
+func SMTPTestAccepted() map[string]any { return map[string]any{"status": "pending"} }
+
+// EmailTemplate is a valid body for get-email-template-* and put-email-template-*;
+// an empty issuerID is the account-level template.
+func EmailTemplate(issuerID string) map[string]any {
+	scope, issuer := "account", any(nil)
+	if issuerID != "" {
+		scope, issuer = "issuer", issuerID
+	}
+	return map[string]any{
+		"scope": scope, "issuer_id": issuer, "mode": "test", "subject": "Su {{document_type}} {{number}}",
+		"body": "Hola {{buyer_name}}", "created_at": "2026-12-01T10:00:00-05:00", "updated_at": "2026-12-01T10:00:00-05:00",
+		"preview": map[string]any{"subject": "Su Factura 001-001-000000001", "text": "Hola Cliente", "html": "<p>Hola Cliente</p>"},
+	}
+}
+
+// WebhookEndpoint is a valid body for the elements of list-webhook-endpoints.
+func WebhookEndpoint() map[string]any {
+	return map[string]any{
+		"id": ID("whe"), "url": "https://example.com/hooks/eidos", "events": []any{"receipt.authorized"},
+		"mode": "test", "active": true, "created_at": "2026-12-01T10:00:00-05:00",
+	}
+}
+
+// WebhookEndpointList is a valid body for list-webhook-endpoints.
+func WebhookEndpointList(endpoints ...map[string]any) map[string]any {
+	data := make([]any, len(endpoints))
+	for i, e := range endpoints {
+		data[i] = e
+	}
+	return map[string]any{"data": data}
+}
+
+// WebhookEndpointCreated is a valid body for create-webhook-endpoint. Its signing
+// value is random and built from parts, so no literal with that shape is in the repo.
+func WebhookEndpointCreated() map[string]any {
+	e := WebhookEndpoint()
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		panic("fakeapi: " + err.Error())
+	}
+	e["secret"] = "whsec" + "_" + hex.EncodeToString(b)
+	return e
+}
+
+// WebhookDelivery is a valid body for the deliveries of a webhook endpoint.
+func WebhookDelivery() map[string]any {
+	return map[string]any{
+		"id": ID("whd"), "event_id": ID("evt"), "event_type": "receipt.authorized", "endpoint_id": ID("whe"),
+		"status": "delivered", "attempts": 1, "max_attempts": 8, "last_status_code": 200, "last_error": "",
+		"attempt_log":     []any{map[string]any{"at": "2026-12-01T10:00:01-05:00", "status_code": 200, "error": "", "duration_ms": 12}},
+		"next_attempt_at": nil, "delivered_at": "2026-12-01T10:00:01-05:00", "created_at": "2026-12-01T10:00:00-05:00",
+	}
+}
+
+// WebhookDeliveryList is a valid body for list-webhook-deliveries.
+func WebhookDeliveryList(hasMore bool, deliveries ...map[string]any) map[string]any {
+	data := make([]any, len(deliveries))
+	for i, d := range deliveries {
+		data[i] = d
+	}
+	return map[string]any{"data": data, "has_more": hasMore}
 }

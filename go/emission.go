@@ -74,6 +74,8 @@ func (c *Client) initServices() {
 	c.DeliveryGuides = &DeliveryGuidesService{c}
 	c.PurchaseSettlements = &PurchaseSettlementsService{c}
 	c.Issuers = &IssuersService{c}
+	c.Account = &AccountService{c}
+	c.WebhookEndpoints = &WebhookEndpointsService{c}
 }
 
 func boolPtr(b bool) *bool { return &b }
