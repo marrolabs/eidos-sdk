@@ -103,3 +103,19 @@ func TestDoDecodes(t *testing.T) {
 	var de *DecodeError
 	require.ErrorAs(t, err, &de)
 }
+
+func TestDoNeverReachesTheUploadRoute(t *testing.T) {
+	s := fakeapi.New(t)
+	c := newTestClient(t, s)
+	for _, p := range []string{
+		"/v1/certificate-uploads/eup_abc", "/v1/certificate-uploads", "/v1/Certificate-Uploads/eup_abc",
+		"/v1/%63ertificate-uploads/eup_abc", "/v1/CERTIFICATE-UPLOADS/x",
+	} {
+		for _, m := range []string{"PUT", "POST", "GET", "DELETE", "PATCH"} {
+			err := c.Do(context.Background(), Request{Method: m, Path: p, Body: map[string]string{"a": "b"}}, nil)
+			require.ErrorIs(t, err, ErrInvalidArgument, m+" "+p)
+			assert.NotContains(t, err.Error(), "eup_abc")
+		}
+	}
+	assert.Empty(t, s.Operations())
+}

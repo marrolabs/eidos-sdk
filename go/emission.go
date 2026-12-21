@@ -73,6 +73,7 @@ func (c *Client) initServices() {
 	c.Withholdings = &WithholdingsService{c}
 	c.DeliveryGuides = &DeliveryGuidesService{c}
 	c.PurchaseSettlements = &PurchaseSettlementsService{c}
+	c.Issuers = &IssuersService{c}
 }
 
 func boolPtr(b bool) *bool { return &b }

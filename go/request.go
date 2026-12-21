@@ -47,6 +47,11 @@ func (c *Client) Do(ctx context.Context, r Request, out any) error {
 	if !validPath(r.Path) {
 		return invalid("la ruta debe empezar por /v1/ y no llevar .., consulta ni fragmento")
 	}
+	// The upload link is a credential with its own rules: only UploadCertificate
+	// may reach that route (no API key, no repeats, link checked).
+	if un, err := url.PathUnescape(r.Path); err != nil || strings.HasPrefix(strings.ToLower(un), "/v1/certificate-uploads") {
+		return invalid("la subida de la firma solo se hace con Issuers.UploadCertificate")
+	}
 	p := callPolicy{class: classUnsafe}
 	switch r.Method {
 	case http.MethodGet, http.MethodPut, http.MethodDelete:

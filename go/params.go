@@ -69,3 +69,26 @@ func optString(s string) *string {
 	}
 	return &s
 }
+
+// IssuerListParams pages a listing of issuers. Zero values are left out.
+type IssuerListParams struct {
+	Limit         int
+	StartingAfter string
+}
+
+// toGen builds the generated query. A nil receiver is an empty query.
+func (p *IssuerListParams) toGen() (*gen.ListIssuersParams, error) {
+	out := &gen.ListIssuersParams{}
+	if p == nil {
+		return out, nil
+	}
+	if p.Limit < 0 {
+		return nil, invalid("limit no puede ser negativo")
+	}
+	if p.Limit > 0 {
+		l := int64(p.Limit)
+		out.Limit = &l
+	}
+	out.StartingAfter = optString(p.StartingAfter)
+	return out, nil
+}

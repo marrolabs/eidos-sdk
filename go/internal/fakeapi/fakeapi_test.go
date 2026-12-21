@@ -191,6 +191,10 @@ func TestBodyFixturesValidate(t *testing.T) {
 	s.Respond("list-receipts", JSON(200, ReceiptList(true, Receipt())))
 	s.Respond("list-receipt-events", JSON(200, ReceiptEventList()))
 	s.Respond("upload-certificate", JSON(200, IssuerCertificate()))
+	s.Respond("list-issuers", JSON(200, IssuerList(true, Issuer())))
+	s.Respond("get-issuer", JSON(200, Issuer()))
+	s.Respond("create-emission-point", JSON(201, EmissionPoint()))
+	s.Respond("create-certificate-upload", JSON(201, CertificateUpload(s.URL(), ID("eup"))))
 	b, err := json.Marshal(InvoiceRequest())
 	require.NoError(t, err)
 	h := map[string]string{"Authorization": bearer(), "Idempotency-Key": "k1", "Content-Type": "application/json"}
@@ -208,6 +212,10 @@ func TestBodyFixturesValidate(t *testing.T) {
 	ah := map[string]string{"Authorization": bearer()}
 	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/receipts", "", ah).StatusCode)
 	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/receipts/"+ID("rcp")+"/events", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/issuers", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/issuers/"+ID("iss"), "", ah).StatusCode)
+	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/issuers/"+ID("iss")+"/emission-points", `{"establishment":"001","point":"002"}`, h).StatusCode)
+	assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/issuers/"+ID("iss")+"/certificate-uploads", "", ah).StatusCode)
 	var mp bytes.Buffer
 	mw := multipart.NewWriter(&mp)
 	fw, _ := mw.CreateFormFile("p12", "f.p12")

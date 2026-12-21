@@ -101,6 +101,43 @@ func ReceiptPreview() map[string]any {
 	}
 }
 
+// EmissionPoint is a valid body for create-emission-point and update-emission-point.
+func EmissionPoint() map[string]any {
+	return map[string]any{
+		"id": ID("ept"), "establishment": "001", "point": "001", "active": true,
+		"next_numbers": map[string]any{
+			"invoice": 1, "purchase_settlement": 1, "credit_note": 1, "withholding": 1, "debit_note": 1, "delivery_guide": 1,
+		},
+	}
+}
+
+// Issuer is a valid body for get-issuer, create-issuer and update-issuer.
+func Issuer() map[string]any {
+	return map[string]any{
+		"id": ID("iss"), "ruc": "1790000002001", "business_name": "Empresa de Prueba S.A.", "trade_name": "",
+		"main_address": "Calle 1", "establishment_address": "Calle 1", "keeps_accounting": false,
+		"special_taxpayer_number": "", "withholding_agent_resolution": "", "reply_to_email": "",
+		"has_logo": false, "active": true, "certificate": IssuerCertificate(), "smtp_source": "none",
+		"production_enabled": false, "production_valid_until": nil,
+		"emission_points": []any{EmissionPoint()}, "created_at": "2026-12-01T10:00:00-05:00",
+	}
+}
+
+// IssuerList is a valid body for list-issuers.
+func IssuerList(hasMore bool, issuers ...map[string]any) map[string]any {
+	data := make([]any, len(issuers))
+	for i, v := range issuers {
+		data[i] = v
+	}
+	return map[string]any{"data": data, "has_more": hasMore}
+}
+
+// CertificateUpload is a valid body for create-certificate-upload. The link is built
+// on base (the fake's URL) so the SDK's guard accepts it.
+func CertificateUpload(base, token string) map[string]any {
+	return map[string]any{"upload_url": base + "/v1/certificate-uploads/" + token, "expires_at": "2026-12-01T10:05:00-05:00"}
+}
+
 func emissionPoint() map[string]any { return map[string]any{"establishment": "001", "point": "001"} }
 
 // CreditNoteRequest is a valid body for issue-credit-note.
