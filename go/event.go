@@ -47,15 +47,22 @@ func ParseEvent(raw []byte) (Event, error) {
 	}, nil
 }
 
-// DecodeData decodes the event's data into v.
+// DecodeData decodes the event's data into v. A missing or null data is an
+// error, never a zero value.
 func (e Event) DecodeData(v any) error {
-	if v == nil || len(e.Data) == 0 {
+	if v == nil || !hasData(e.Data) {
 		return invalid("el evento no trae datos o no se dio dónde decodificarlos")
 	}
 	if err := json.Unmarshal(e.Data, v); err != nil {
 		return invalid("los datos del evento no se pueden leer como %T", v)
 	}
 	return nil
+}
+
+// hasData reports whether d is a JSON value other than null.
+func hasData(d json.RawMessage) bool {
+	t := bytes.TrimSpace(d)
+	return len(t) > 0 && !bytes.Equal(t, []byte("null"))
 }
 
 // Receipt decodes the event's data as a Receipt. It works for the types whose

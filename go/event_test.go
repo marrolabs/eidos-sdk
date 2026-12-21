@@ -97,3 +97,24 @@ func TestAccessors(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rawJSON(t, auth.Data), &back))
 	assert.NotEmpty(t, back)
 }
+
+func TestNullDataIsMissingData(t *testing.T) {
+	for name, data := range map[string]any{"null": nil, "absent": "drop"} {
+		m := fakeapi.Event("receipt.authorized")
+		if data == "drop" {
+			delete(m, "data")
+		} else {
+			m["data"] = data
+		}
+		ev, err := eidos.ParseEvent(rawJSON(t, m))
+		require.NoError(t, err, name)
+		_, err = ev.Receipt()
+		assert.ErrorIs(t, err, eidos.ErrInvalidArgument, name)
+		var r eidos.Receipt
+		assert.ErrorIs(t, ev.DecodeData(&r), eidos.ErrInvalidArgument, name)
+	}
+	// An Event built by hand with a null data fails the same way.
+	ev := eidos.Event{ID: fakeapi.ID("evt"), Type: "receipt.authorized", Data: json.RawMessage(" null ")}
+	_, err := ev.Receipt()
+	assert.ErrorIs(t, err, eidos.ErrInvalidArgument)
+}
