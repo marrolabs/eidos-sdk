@@ -67,6 +67,7 @@ type Client struct {
 	jitter  func(max time.Duration) time.Duration
 
 	// Services, one per resource of the API.
+	Receipts            *ReceiptsService
 	Invoices            *InvoicesService
 	CreditNotes         *CreditNotesService
 	DebitNotes          *DebitNotesService

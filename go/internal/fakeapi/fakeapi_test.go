@@ -188,6 +188,8 @@ func TestBodyFixturesValidate(t *testing.T) {
 		s.Respond(op, JSON(201, Receipt()))
 	}
 	s.Respond("email-receipt", JSON(202, EmailAccepted()))
+	s.Respond("list-receipts", JSON(200, ReceiptList(true, Receipt())))
+	s.Respond("list-receipt-events", JSON(200, ReceiptEventList()))
 	s.Respond("upload-certificate", JSON(200, IssuerCertificate()))
 	b, err := json.Marshal(InvoiceRequest())
 	require.NoError(t, err)
@@ -203,6 +205,9 @@ func TestBodyFixturesValidate(t *testing.T) {
 		assert.Equal(t, 201, do(t, "POST", s.URL()+"/v1/"+path, string(bb), h).StatusCode, path)
 	}
 	assert.Equal(t, 202, do(t, "POST", s.URL()+"/v1/receipts/"+ID("rcp")+"/email", "{}", h).StatusCode)
+	ah := map[string]string{"Authorization": bearer()}
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/receipts", "", ah).StatusCode)
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/receipts/"+ID("rcp")+"/events", "", ah).StatusCode)
 	var mp bytes.Buffer
 	mw := multipart.NewWriter(&mp)
 	fw, _ := mw.CreateFormFile("p12", "f.p12")

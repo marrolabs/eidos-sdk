@@ -147,3 +147,20 @@ func PurchaseSettlementRequest() map[string]any {
 		"payments": []any{map[string]any{"method": "20", "amount": "1.00"}},
 	}
 }
+
+// ReceiptList is a valid body for list-receipts.
+func ReceiptList(hasMore bool, receipts ...map[string]any) map[string]any {
+	data := make([]any, len(receipts))
+	for i, r := range receipts {
+		data[i] = r
+	}
+	return map[string]any{"data": data, "has_more": hasMore}
+}
+
+// ReceiptEventList is a valid body for list-receipt-events.
+func ReceiptEventList() map[string]any {
+	return map[string]any{"data": []any{
+		map[string]any{"created_at": "2026-12-01T10:00:00-05:00", "outcome": "ok", "step": "accepted"},
+		map[string]any{"created_at": "2026-12-01T10:00:05-05:00", "outcome": "ok", "step": "built", "detail": map[string]any{"attempt": 1}},
+	}}
+}

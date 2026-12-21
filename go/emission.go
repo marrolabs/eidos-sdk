@@ -66,6 +66,7 @@ func reissueReceipt[R any](ctx context.Context, c *Client, id string, req *R, fr
 }
 
 func (c *Client) initServices() {
+	c.Receipts = &ReceiptsService{c}
 	c.Invoices = &InvoicesService{c}
 	c.CreditNotes = &CreditNotesService{c}
 	c.DebitNotes = &DebitNotesService{c}
