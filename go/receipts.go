@@ -61,7 +61,8 @@ func (s *ReceiptsService) All(ctx context.Context, p *ReceiptListParams) iter.Se
 }
 
 // FindByReference returns the receipt of the issuer with that exact reference, and
-// whether there is one. Use it to learn what happened to an issuance whose answer
+// whether there is one (a listed receipt with another issuer or reference is not
+// one). Use it to learn what happened to an issuance whose answer
 // was lost.
 func (s *ReceiptsService) FindByReference(ctx context.Context, issuerID, reference string) (*Receipt, bool, error) {
 	if issuerID == "" || reference == "" {
@@ -74,7 +75,13 @@ func (s *ReceiptsService) FindByReference(ctx context.Context, issuerID, referen
 	if len(page.Data) == 0 {
 		return nil, false, nil
 	}
-	return &page.Data[0], true, nil
+	// Only a receipt that matches what was asked counts as found, whatever the
+	// server's filter did.
+	r := &page.Data[0]
+	if r.IssuerID != issuerID || r.Reference == nil || *r.Reference != reference {
+		return nil, false, nil
+	}
+	return r, true, nil
 }
 
 // Email queues the receipt's email, to req.To or the buyer's address. It is not

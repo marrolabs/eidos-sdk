@@ -85,6 +85,7 @@ func TestFindByReference(t *testing.T) {
 	c := emissionClient(t, s)
 	iss := fakeapi.ID("iss")
 	rec := fakeapi.Receipt()
+	rec["issuer_id"], rec["reference"] = iss, "pedido-9"
 	s.Respond("list-receipts", fakeapi.JSON(200, fakeapi.ReceiptList(false, rec)), fakeapi.JSON(200, fakeapi.ReceiptList(false)))
 
 	r, found, err := c.Receipts.FindByReference(ctx, iss, "pedido-9")
@@ -100,6 +101,23 @@ func TestFindByReference(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, found)
 	assert.Nil(t, r)
+
+	// A receipt that does not match what was asked (another reference, no
+	// reference, another issuer) is never reported as found.
+	for name, mutate := range map[string]func(m map[string]any){
+		"other reference": func(m map[string]any) { m["reference"] = "pedido-90" },
+		"no reference":    func(m map[string]any) { m["reference"] = nil },
+		"other issuer":    func(m map[string]any) { m["issuer_id"] = fakeapi.ID("iss") },
+	} {
+		other := fakeapi.Receipt()
+		other["issuer_id"], other["reference"] = iss, "pedido-9"
+		mutate(other)
+		s.Respond("list-receipts", fakeapi.JSON(200, fakeapi.ReceiptList(false, other)))
+		r, found, err = c.Receipts.FindByReference(ctx, iss, "pedido-9")
+		require.NoError(t, err, name)
+		assert.False(t, found, name)
+		assert.Nil(t, r, name)
+	}
 
 	_, _, err = c.Receipts.FindByReference(ctx, "", "x")
 	assert.ErrorIs(t, err, eidos.ErrInvalidArgument)
