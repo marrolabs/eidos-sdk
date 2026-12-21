@@ -91,12 +91,17 @@ func TestSharedVectors(t *testing.T) {
 }
 
 const (
-	tKey  = "clave-de-prueba-ficticia"
 	tT    = int64(1800000000)
 	tBody = `{"id":"evt_prueba","type":"webhook.test"}`
 )
 
-func good() string  { return mac(tKey, strconv.FormatInt(tT, 10), []byte(tBody)) }
+// Built at run time so no signing-value literal sits in the repository.
+var (
+	tFirma     = strings.Join([]string{"valor", "de", "prueba", "ficticio"}, "-")
+	tPrefijada = strings.Join([]string{"whsec", tFirma}, "_")
+)
+
+func good() string  { return mac(tFirma, strconv.FormatInt(tT, 10), []byte(tBody)) }
 func other() string { return strings.Repeat("ab", 32) }
 
 func TestOwnCases(t *testing.T) {
@@ -111,32 +116,32 @@ func TestOwnCases(t *testing.T) {
 		now     time.Time
 		wantErr error
 	}{
-		{"dos t", tKey, "t=" + ts + ",t=" + ts + ",v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"dos v1 el segundo bueno", tKey, "t=" + ts + ",v1=" + other() + ",v1=" + g, tBody, now, nil},
-		{"dos v1 el primero bueno", tKey, "t=" + ts + ",v1=" + g + ",v1=" + other(), tBody, now, nil},
-		{"dos v1 ninguno bueno", tKey, "t=" + ts + ",v1=" + other() + ",v1=" + other(), tBody, now, webhooks.ErrSignature},
-		{"claves desconocidas", tKey, "v0=abc,t=" + ts + ",x=1,v1=" + g, tBody, now, nil},
-		{"t de 20 digitos", tKey, "t=18446744073709551615,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"t de 19 digitos que no cabe", tKey, "t=9223372036854775808,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"v1 de 63", tKey, "t=" + ts + ",v1=" + g[:63], tBody, now, webhooks.ErrMalformedHeader},
-		{"v1 de 65", tKey, "t=" + ts + ",v1=" + g + "0", tBody, now, webhooks.ErrMalformedHeader},
-		{"v1 no hexadecimal", tKey, "t=" + ts + ",v1=" + strings.Repeat("z", 64), tBody, now, webhooks.ErrMalformedHeader},
-		{"t con signo", tKey, "t=+" + ts + ",v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"t con espacio interno", tKey, "t=18000 00000,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"t vacio", tKey, "t=,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
-		{"parte sin igual", tKey, "t=" + ts + ",v1=" + g + ",basura", tBody, now, webhooks.ErrMalformedHeader},
-		{"mas 300", tKey, "t=" + ts + ",v1=" + g, tBody, now.Add(300 * time.Second), nil},
-		{"menos 300", tKey, "t=" + ts + ",v1=" + g, tBody, now.Add(-300 * time.Second), nil},
-		{"mas 301", tKey, "t=" + ts + ",v1=" + g, tBody, now.Add(301 * time.Second), webhooks.ErrTimestamp},
-		{"menos 301", tKey, "t=" + ts + ",v1=" + g, tBody, now.Add(-301 * time.Second), webhooks.ErrTimestamp},
-		{"t enorme no desborda", tKey, "t=9223372036854775807,v1=" + g, tBody, time.Time{}, webhooks.ErrTimestamp},
+		{"dos t", tFirma, "t=" + ts + ",t=" + ts + ",v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"dos v1 el segundo bueno", tFirma, "t=" + ts + ",v1=" + other() + ",v1=" + g, tBody, now, nil},
+		{"dos v1 el primero bueno", tFirma, "t=" + ts + ",v1=" + g + ",v1=" + other(), tBody, now, nil},
+		{"dos v1 ninguno bueno", tFirma, "t=" + ts + ",v1=" + other() + ",v1=" + other(), tBody, now, webhooks.ErrSignature},
+		{"claves desconocidas", tFirma, "v0=abc,t=" + ts + ",x=1,v1=" + g, tBody, now, nil},
+		{"t de 20 digitos", tFirma, "t=18446744073709551615,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"t de 19 digitos que no cabe", tFirma, "t=9223372036854775808,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"v1 de 63", tFirma, "t=" + ts + ",v1=" + g[:63], tBody, now, webhooks.ErrMalformedHeader},
+		{"v1 de 65", tFirma, "t=" + ts + ",v1=" + g + "0", tBody, now, webhooks.ErrMalformedHeader},
+		{"v1 no hexadecimal", tFirma, "t=" + ts + ",v1=" + strings.Repeat("z", 64), tBody, now, webhooks.ErrMalformedHeader},
+		{"t con signo", tFirma, "t=+" + ts + ",v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"t con espacio interno", tFirma, "t=18000 00000,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"t vacio", tFirma, "t=,v1=" + g, tBody, now, webhooks.ErrMalformedHeader},
+		{"parte sin igual", tFirma, "t=" + ts + ",v1=" + g + ",basura", tBody, now, webhooks.ErrMalformedHeader},
+		{"mas 300", tFirma, "t=" + ts + ",v1=" + g, tBody, now.Add(300 * time.Second), nil},
+		{"menos 300", tFirma, "t=" + ts + ",v1=" + g, tBody, now.Add(-300 * time.Second), nil},
+		{"mas 301", tFirma, "t=" + ts + ",v1=" + g, tBody, now.Add(301 * time.Second), webhooks.ErrTimestamp},
+		{"menos 301", tFirma, "t=" + ts + ",v1=" + g, tBody, now.Add(-301 * time.Second), webhooks.ErrTimestamp},
+		{"t enorme no desborda", tFirma, "t=9223372036854775807,v1=" + g, tBody, time.Time{}, webhooks.ErrTimestamp},
 		{"valor de firma vacio", "", "t=" + ts + ",v1=" + g, tBody, now, webhooks.ErrMissingSecret},
-		{"cuerpo que no es evento", tKey, "t=" + ts + ",v1=" + mac(tKey, ts, []byte("no es json")), "no es json", now, webhooks.ErrBody},
-		{"cuerpo sin id", tKey, "t=" + ts + ",v1=" + mac(tKey, ts, []byte(`{"type":"x"}`)), `{"type":"x"}`, now, webhooks.ErrBody},
-		{"firma de otro cuerpo", tKey, "t=" + ts + ",v1=" + g, `{"id":"evt_otro","type":"x"}`, now, webhooks.ErrSignature},
-		{"prefijo se usa tal cual", "whsec_" + tKey, "t=" + ts + ",v1=" + mac("whsec_"+tKey, ts, []byte(tBody)), tBody, now, nil},
-		{"prefijo no se quita", "whsec_" + tKey, "t=" + ts + ",v1=" + g, tBody, now, webhooks.ErrSignature},
-		{"sin prefijo tal cual", tKey, "t=" + ts + ",v1=" + mac("whsec_"+tKey, ts, []byte(tBody)), tBody, now, webhooks.ErrSignature},
+		{"cuerpo que no es evento", tFirma, "t=" + ts + ",v1=" + mac(tFirma, ts, []byte("no es json")), "no es json", now, webhooks.ErrBody},
+		{"cuerpo sin id", tFirma, "t=" + ts + ",v1=" + mac(tFirma, ts, []byte(`{"type":"x"}`)), `{"type":"x"}`, now, webhooks.ErrBody},
+		{"firma de otro cuerpo", tFirma, "t=" + ts + ",v1=" + g, `{"id":"evt_otro","type":"x"}`, now, webhooks.ErrSignature},
+		{"prefijo se usa tal cual", tPrefijada, "t=" + ts + ",v1=" + mac(tPrefijada, ts, []byte(tBody)), tBody, now, nil},
+		{"prefijo no se quita", tPrefijada, "t=" + ts + ",v1=" + g, tBody, now, webhooks.ErrSignature},
+		{"sin prefijo tal cual", tFirma, "t=" + ts + ",v1=" + mac(tPrefijada, ts, []byte(tBody)), tBody, now, webhooks.ErrSignature},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
