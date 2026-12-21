@@ -25,7 +25,9 @@ const (
 	errBadUploadLink = "el enlace de subida no es válido: debe ser el que entregó RequestCertificateUpload, sin cambios"
 )
 
-var uploadLinkTailRE = regexp.MustCompile(`^eup_[0-9a-z]+$`)
+// uploadLinkTailRE is the shape Eidos issues: "eup_" and exactly 43 base62
+// characters (32 random bytes).
+var uploadLinkTailRE = regexp.MustCompile(`^eup_[0-9A-Za-z]{43}$`)
 
 // uploadToken returns the token of a link that starts with the client's base URL
 // and the upload path, with a token of the published shape and nothing after it.

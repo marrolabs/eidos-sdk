@@ -104,7 +104,11 @@ func TestUploadOnlyToTheBaseLink(t *testing.T) {
 		"empty query":      k.link + "?",
 		"fragment":         k.link + "#f",
 		"userinfo":         strings.Replace(k.link, "http://", "http://u@", 1),
-		"uppercase":        s.URL() + "/v1/certificate-uploads/eup_" + strings.ToUpper(strings.TrimPrefix(k.id, "eup_")),
+		"42 chars":         k.link[:len(k.link)-1],
+		"44 chars":         k.link + "a",
+		"not base62":       k.link[:len(k.link)-1] + "-",
+		"underscore":       k.link[:len(k.link)-1] + "_",
+		"non-ASCII":        k.link[:len(k.link)-2] + "ñ",
 		"no prefix":        s.URL() + "/v1/certificate-uploads/" + strings.TrimPrefix(k.id, "eup_"),
 		"empty token":      s.URL() + "/v1/certificate-uploads/eup_",
 		"no token":         s.URL() + "/v1/certificate-uploads/",
@@ -123,6 +127,28 @@ func TestUploadOnlyToTheBaseLink(t *testing.T) {
 		assertNoLeak(t, k, err, name)
 	}
 	assert.Empty(t, s.Operations(), "the fake received nothing")
+}
+
+func TestUploadAcceptsBase62Links(t *testing.T) {
+	// Eidos issues "eup_" and 43 base62 characters: upper and lower case both appear.
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	assert.Regexp(t, `^eup_[0-9A-Za-z]{43}$`, k.id, "the fake draws the real shape")
+	for name, tail := range map[string]string{
+		"upper":  "eup_" + strings.ToUpper(k.id[4:]),
+		"lower":  "eup_" + strings.ToLower(k.id[4:]),
+		"mixed":  "eup_A" + k.id[5:],
+		"digits": "eup_" + strings.Repeat("7", 43),
+	} {
+		s.Respond("upload-certificate", fakeapi.JSON(200, fakeapi.IssuerCertificate()))
+		_, err := c.Issuers.UploadCertificate(context.Background(), s.URL()+"/v1/certificate-uploads/"+tail, k.p12, k.phrase)
+		require.NoError(t, err, name)
+		reqs := s.Requests("upload-certificate")
+		assert.Equal(t, "/v1/certificate-uploads/"+tail, reqs[len(reqs)-1].Path, name)
+	}
+	assert.NoError(t, eidos.UploadLinkAcceptedForTest(c, k.link))
+	assert.ErrorIs(t, eidos.UploadLinkAcceptedForTest(c, k.link+"a"), eidos.ErrInvalidArgument)
 }
 
 func TestUploadLocalLimits(t *testing.T) {

@@ -260,9 +260,19 @@ func TestBodyFixturesValidate(t *testing.T) {
 }
 
 func TestIDsMatchThePatterns(t *testing.T) {
-	re := regexp.MustCompile(`^(iss|rcp|evt|eup|whe|whd)_[0-3][0-9a-hjkmnp-tv-z]{25}$`)
+	re := regexp.MustCompile(`^(iss|rcp|evt|whe|whd)_[0-3][0-9a-hjkmnp-tv-z]{25}$`)
 	seen := map[string]bool{}
-	for _, p := range []string{"iss", "rcp", "evt", "eup", "whe", "whd"} {
+	// An upload link is "eup_" and 43 base62 characters, as Eidos issues it.
+	upper := false
+	for range 50 {
+		id := ID("eup")
+		assert.Regexp(t, `^eup_[0-9A-Za-z]{43}$`, id)
+		upper = upper || strings.ToLower(id) != id
+		assert.False(t, seen[id], "repeated id")
+		seen[id] = true
+	}
+	assert.True(t, upper, "no upload link with uppercase in 50 draws")
+	for _, p := range []string{"iss", "rcp", "evt", "whe", "whd"} {
 		for range 50 {
 			id := ID(p)
 			assert.Regexp(t, re, id)

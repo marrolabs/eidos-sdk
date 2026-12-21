@@ -80,6 +80,16 @@ func TestReal(t *testing.T) {
 		t.Fatalf("Issuers.List: %v", err)
 	}
 
+	// The upload link Eidos issues passes the SDK's guard. Nothing is uploaded:
+	// the link expires unused, and it is never logged.
+	upload, err := client.Issuers.RequestCertificateUpload(ctx, issuerID)
+	if err != nil {
+		t.Fatalf("Issuers.RequestCertificateUpload: %v", err)
+	}
+	if err := eidos.UploadLinkAcceptedForTest(client, upload.UploadURL); err != nil {
+		t.Fatalf("the SDK refuses the upload link Eidos issued: %v", err)
+	}
+
 	reference := "sdk-real-" + time.Now().UTC().Format("20060102T150405") + "-" + randomChars(t, 6)
 	req := realInvoice(issuerID, est, pt, reference, vat)
 

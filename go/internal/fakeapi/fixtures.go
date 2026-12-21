@@ -19,7 +19,10 @@ func ServiceStatus() map[string]any {
 	}
 }
 
-const idAlphabet = "0123456789abcdefghjkmnpqrstvwxyz"
+const (
+	idAlphabet     = "0123456789abcdefghjkmnpqrstvwxyz"
+	base62Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+)
 
 var (
 	idMu   sync.Mutex
@@ -27,22 +30,27 @@ var (
 )
 
 // ID returns a fresh identifier with the contract's shape: the prefix, "_", a
-// first character in 0-3 and 25 more of the lowercase Crockford alphabet.
+// first character in 0-3 and 25 more of the lowercase Crockford alphabet. An
+// upload link ("eup") has the shape Eidos issues instead: 43 base62 characters.
 func ID(prefix string) string {
 	idMu.Lock()
 	defer idMu.Unlock()
+	alphabet, size := idAlphabet, 26
+	if prefix == "eup" {
+		alphabet, size = base62Alphabet, 43
+	}
 	for {
-		b := make([]byte, 26)
+		b := make([]byte, size)
 		for i := range b {
-			n := int64(len(idAlphabet))
-			if i == 0 {
+			n := int64(len(alphabet))
+			if i == 0 && prefix != "eup" {
 				n = 4
 			}
 			v, err := rand.Int(rand.Reader, big.NewInt(n))
 			if err != nil {
 				panic("fakeapi: " + err.Error())
 			}
-			b[i] = idAlphabet[v.Int64()]
+			b[i] = alphabet[v.Int64()]
 		}
 		id := prefix + "_" + string(b)
 		if !idSeen[id] {
