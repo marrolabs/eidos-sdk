@@ -280,12 +280,12 @@ func TestUploadScrubsTheLinkFromServerErrors(t *testing.T) {
 	s := fakeapi.New(t)
 	c := emissionClient(t, s)
 	k := newUploadKit(t, s)
-	echo := "enlace " + k.link + " con " + k.id + " y " + k.phrase
+	echo := "enlace " + k.link + " con " + k.id
 	body := rawJSON(t, map[string]any{
 		"type": "https://api.eidos.marrolabs.com/errors/validation_failed", "title": "Titulo " + echo, "status": 422,
 		"code": "validation_failed", "request_id": "req_edge", "detail": "Detalle " + echo,
-		"errors": []any{map[string]any{"code": "invalid", "field": k.id, "message": "Mensaje " + echo, "detail": echo}},
-		"nota":   echo, k.id: "clave", "anidado": map[string]any{"lista": []any{echo}},
+		"errors": []any{map[string]any{"code": "invalid", "field": k.id, "message": "Mensaje " + echo, "detail": k.phrase}},
+		"nota":   echo, k.id: "clave", "anidado": map[string]any{"lista": []any{echo, k.phrase}}, "clave": k.phrase,
 	})
 	s.Respond("upload-certificate", fakeapi.Raw(422, "application/problem+json", body, http.Header{}))
 	_, err := c.Issuers.UploadCertificate(ctx, k.link, k.p12, k.phrase)
@@ -304,4 +304,78 @@ func TestUploadScrubsTheLinkFromServerErrors(t *testing.T) {
 	require.True(t, ok)
 	assert.NotContains(t, string(raw), k.id)
 	assert.ErrorIs(t, err, eidos.ErrValidationFailed)
+}
+
+func problemBody(t *testing.T, status int, code string, extra map[string]any) []byte {
+	m := map[string]any{
+		"type": "https://api.eidos.marrolabs.com/errors/" + code, "title": "Titulo", "status": status,
+		"code": code, "request_id": "req_edge",
+	}
+	for k, v := range extra {
+		m[k] = v
+	}
+	return rawJSON(t, m)
+}
+
+func TestUploadScrubKeepsTheCode(t *testing.T) {
+	for _, tc := range []struct {
+		phrase, code string
+		status       int
+		target       error
+	}{
+		{"certificate", "certificate_invalid", 422, eidos.ErrCertificateInvalid},
+		{"validation", "validation_failed", 422, eidos.ErrValidationFailed},
+		{"upload_link", "upload_link_expired", 410, eidos.ErrUploadLinkExpired},
+	} {
+		s := fakeapi.New(t)
+		c := emissionClient(t, s)
+		k := newUploadKit(t, s)
+		k.phrase = tc.phrase
+		s.Respond("upload-certificate", fakeapi.Raw(tc.status, "application/problem+json", problemBody(t, tc.status, tc.code, nil), http.Header{}))
+		_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+		require.ErrorIs(t, err, tc.target, tc.phrase)
+		var e *eidos.Error
+		require.ErrorAs(t, err, &e)
+		assert.Equal(t, tc.code, e.Code)
+		raw, ok := e.Member("code")
+		require.True(t, ok)
+		assert.JSONEq(t, `"`+tc.code+`"`, string(raw))
+	}
+}
+
+func TestUploadScrubKeepsTheIDs(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	k.phrase = "emission_point_id"
+	ept, iss, rcp := fakeapi.ID("ept"), fakeapi.ID("iss"), fakeapi.ID("rcp")
+	s.Respond("upload-certificate", fakeapi.Raw(422, "application/problem+json",
+		problemBody(t, 422, "validation_failed", map[string]any{"emission_point_id": ept, "issuer_id": iss, "receipt_id": rcp}), http.Header{}))
+	_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+	var e *eidos.Error
+	require.ErrorAs(t, err, &e)
+	assert.Equal(t, ept, e.EmissionPointID)
+	assert.Equal(t, iss, e.IssuerID)
+	assert.Equal(t, rcp, e.ReceiptID)
+	_, ok := e.Member("emission_point_id")
+	assert.True(t, ok, "keys are not renamed after the phrase")
+}
+
+func TestUploadScrubsAPhraseOnlyAsAWholeValue(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	k.phrase = "abc"
+	s.Respond("upload-certificate", fakeapi.Raw(422, "application/problem+json",
+		problemBody(t, 422, "validation_failed", map[string]any{"exacto": "abc", "dentro": "xabcx", "lista": []any{"abc"}}), http.Header{}))
+	_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+	var e *eidos.Error
+	require.ErrorAs(t, err, &e)
+	raw, _ := e.Member("exacto")
+	assert.JSONEq(t, `"[clave del archivo]"`, string(raw))
+	raw, _ = e.Member("lista")
+	assert.JSONEq(t, `["[clave del archivo]"]`, string(raw))
+	raw, _ = e.Member("dentro")
+	assert.JSONEq(t, `"xabcx"`, string(raw), "a substring stays")
+	assert.Equal(t, "validation_failed", e.Code)
 }

@@ -78,29 +78,71 @@ func (s *IssuersService) UploadCertificate(ctx context.Context, uploadURL string
 	return cert, nil
 }
 
-const uploadPlaceholder = "[enlace de subida]"
+const (
+	uploadPlaceholder = "[enlace de subida]"
+	phrasePlaceholder = "[clave del archivo]"
+)
 
-// minScrubbedPhrase is the shortest file phrase removed from server text: a
-// shorter one would garble every message it happens to occur in.
-const minScrubbedPhrase = 8
+// uploadScrubber removes what an error of the upload must never show. The link
+// and the token go wherever they appear inside a text; the file phrase goes only
+// when a whole text equals it (a substring rule would garble every message that
+// happens to contain a short phrase). Keys are renamed only when equal to the
+// link or the token, and the Problem's code is never touched: it is a closed set.
+type uploadScrubber struct {
+	link, token, phrase string
+	rep                 *strings.Replacer
+}
 
-// scrubUploadError returns err with the link, the token and the file phrase
-// replaced by a placeholder everywhere a server-written text of an *Error lives
-// (title, detail, field errors, the Problem and the raw members). A server never
-// echoes them, but an error of this call must not be able to show them.
+func newUploadScrubber(link, token, phrase string) uploadScrubber {
+	return uploadScrubber{link, token, phrase, strings.NewReplacer(link, uploadPlaceholder, token, uploadPlaceholder)}
+}
+
+func (u uploadScrubber) text(s string) string {
+	if u.phrase != "" && s == u.phrase {
+		return phrasePlaceholder
+	}
+	return u.rep.Replace(s)
+}
+
+func (u uploadScrubber) key(k string) string {
+	if k == u.link || k == u.token {
+		return uploadPlaceholder
+	}
+	return k
+}
+
+func (u uploadScrubber) value(v any) any {
+	switch t := v.(type) {
+	case string:
+		return u.text(t)
+	case []any:
+		for i := range t {
+			t[i] = u.value(t[i])
+		}
+		return t
+	case map[string]any:
+		m := make(map[string]any, len(t))
+		for k, x := range t {
+			m[u.key(k)] = u.value(x)
+		}
+		return m
+	}
+	return v
+}
+
+// scrubUploadError returns err with the link, token and file phrase removed from
+// every server-written text of an *Error (title, detail, field errors, Problem,
+// ids and the raw members). A server never echoes them, but an error of this
+// call must not be able to show them.
 func scrubUploadError(err error, link, token, phrase string) error {
 	var e *Error
 	if !errors.As(err, &e) {
 		return err
 	}
-	pairs := []string{link, uploadPlaceholder, token, uploadPlaceholder}
-	if len(phrase) >= minScrubbedPhrase {
-		pairs = append(pairs, phrase, uploadPlaceholder)
-	}
-	rep := strings.NewReplacer(pairs...)
-	out := *e
-	out.Title, out.Detail, out.Type = rep.Replace(e.Title), rep.Replace(e.Detail), rep.Replace(e.Type)
-	out.Code, out.RequestID = rep.Replace(e.Code), rep.Replace(e.RequestID)
+	u := newUploadScrubber(link, token, phrase)
+	out := *e // Code and Status stay as they came
+	out.Title, out.Detail, out.Type, out.RequestID = u.text(e.Title), u.text(e.Detail), u.text(e.Type), u.text(e.RequestID)
+	out.ReceiptID, out.IssuerID, out.EmissionPointID = u.text(e.ReceiptID), u.text(e.IssuerID), u.text(e.EmissionPointID)
 	out.Errors, out.Problem, out.members = nil, nil, nil
 	if e.members == nil {
 		return &out
@@ -113,36 +155,22 @@ func scrubUploadError(err error, link, token, phrase string) error {
 		if dec.Decode(&v) != nil {
 			continue
 		}
-		clean[rep.Replace(k)] = scrubValue(v, rep)
+		if k == "code" {
+			clean[k] = v
+			continue
+		}
+		clean[u.key(k)] = u.value(v)
 	}
+	// Rebuilding can only fail if scrubbing changed a type, which it never does
+	// (strings stay strings); the fallback above is scrubbed all the same.
 	body, merr := json.Marshal(clean)
 	if merr != nil {
 		return &out
 	}
-	h := http.Header{"Content-Type": {"application/problem+json"}}
-	rebuilt := errorFromResponse(e.Status, h, body, false)
+	rebuilt := errorFromResponse(e.Status, http.Header{"Content-Type": {"application/problem+json"}}, body, false)
 	rebuilt.RequestID, rebuilt.RetryAfter, rebuilt.IdempotencyKey = out.RequestID, e.RetryAfter, e.IdempotencyKey
 	if rebuilt.Problem == nil {
 		return &out
 	}
 	return rebuilt
-}
-
-func scrubValue(v any, rep *strings.Replacer) any {
-	switch t := v.(type) {
-	case string:
-		return rep.Replace(t)
-	case []any:
-		for i := range t {
-			t[i] = scrubValue(t[i], rep)
-		}
-		return t
-	case map[string]any:
-		m := make(map[string]any, len(t))
-		for k, x := range t {
-			m[rep.Replace(k)] = scrubValue(x, rep)
-		}
-		return m
-	}
-	return v
 }
