@@ -15,7 +15,7 @@ import (
 func TestDoRejectsBadPaths(t *testing.T) {
 	s := fakeapi.New(t)
 	c := newTestClient(t, s)
-	for _, p := range []string{"/v2/x", "v1/x", "/v1/../admin", "/v1/x/../../y", "/v1//x", "/v1/x?y=1", "/v1/x#f", "/v1/%2e%2e/x", "/v1/x/%2E%2E", "/v1/a%2Fb", "", "/v1/"} {
+	for _, p := range []string{"/v2/x", "v1/x", "/v1/../admin", "/v1/x/../../y", "/v1//x", "/v1/x?y=1", "/v1/x#f", "/v1/%2e%2e/x", "/v1/x/%2E%2E", "/v1/a%2Fb", "/v1/receipts/a%20b", "/v1/status%41", "/v1/%", "", "/v1/"} {
 		err := c.Do(context.Background(), Request{Method: "GET", Path: p}, nil)
 		require.ErrorIs(t, err, ErrInvalidArgument, p)
 	}

@@ -156,6 +156,7 @@ Los montos son `eidos.Decimal` (alias `eidos.Money`): conservan su texto exacto 
 - No registra nada: ni la clave, ni cabeceras, ni cuerpos, ni el enlace de subida de la firma. Los errores no incluyen cuerpos ni URL. Imprimir un cliente (`%v`, `%+v`, `slog`, `json`) muestra solo su modo.
 - No reintenta un `POST` sin `Idempotency-Key` tras un error de red.
 - No lee variables de entorno.
+- No arma rutas a partir de texto escapado: `Client.Do` (para una ruta que aún no tenga servicio) solo acepta rutas `/v1/…` literales, sin `..`, `%`, consulta ni fragmento; los parámetros van en `Request.Query`.
 - No sigue redirecciones, y envía `Authorization` solo a la URL base (`https`, salvo bucle local).
 - No acepta `IdempotencyKey` en métodos que no sean `POST` ni en `/v1/certificate-uploads/`: la firma solo se sube con `Issuers.UploadCertificate`, que además limpia de sus errores el enlace, la clave del `.p12` y el cuerpo.
 

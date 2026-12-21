@@ -12,25 +12,26 @@ import (
 // Request is a call to an Eidos route the SDK does not wrap yet.
 type Request struct {
 	Method         string // GET, POST, PUT, PATCH or DELETE
-	Path           string // starts with /v1/, without ".." or a query
+	Path           string // starts with /v1/, literal: without "..", "%", a query or a fragment
 	Query          url.Values
 	Body           any    // serialized once as JSON; nil for none
 	IdempotencyKey string // POST only: makes the call repeatable with that key
 }
 
-// validPath accepts "/v1/..." paths that cannot climb out of /v1, even encoded.
+// validPath accepts literal "/v1/..." paths that cannot climb out of /v1. A "%"
+// is refused: url.URL would encode it again, so an escape would not reach Eidos
+// as written (query values go in Request.Query).
 func validPath(p string) bool {
 	if !strings.HasPrefix(p, "/v1/") || len(p) == len("/v1/") {
 		return false
 	}
-	if strings.ContainsAny(p, "?#\\") || strings.Contains(p, "//") {
+	if strings.ContainsAny(p, "?#\\%") || strings.Contains(p, "//") {
 		return false
 	}
-	un, err := url.PathUnescape(p)
-	if err != nil || strings.Count(un, "/") != strings.Count(p, "/") || strings.ContainsFunc(un, func(r rune) bool { return r < 0x21 || r == 0x7f }) {
+	if strings.ContainsFunc(p, func(r rune) bool { return r < 0x21 || r == 0x7f }) {
 		return false
 	}
-	for _, seg := range strings.Split(un, "/") {
+	for _, seg := range strings.Split(p, "/") {
 		if seg == ".." || seg == "." {
 			return false
 		}
@@ -45,7 +46,7 @@ func validPath(p string) bool {
 // after a network error.
 func (c *Client) Do(ctx context.Context, r Request, out any) error {
 	if !validPath(r.Path) {
-		return invalid("la ruta debe empezar por /v1/ y no llevar .., consulta ni fragmento")
+		return invalid("la ruta debe empezar por /v1/ y no llevar .., %%, consulta ni fragmento")
 	}
 	// The upload link is a credential with its own rules: only UploadCertificate
 	// may reach that route (no API key, no repeats, link checked).
