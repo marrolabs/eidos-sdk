@@ -83,6 +83,7 @@ type Client struct {
 	License             *LicenseService
 	Usage               *UsageService
 	Status              *StatusService
+	Events              *EventsService
 }
 
 // NewClient builds a client; exactly one of WithAPIKey and WithAPIKeyFunc is required.

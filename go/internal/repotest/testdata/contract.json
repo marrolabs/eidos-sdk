@@ -5,6 +5,7 @@
     "/v1/things": {"get": {"operationId": "listThings"}},
     "/v1/status": {"get": {"operationId": "status"}}
   },
+  "webhooks": {"thing.made": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Thing"}}}}}}},
   "components": {"schemas": {
     "Thing": {"type": "object"},
     "Problem": {"type": "object", "properties": {"code": {"type": "string", "x-eidos-codes": [

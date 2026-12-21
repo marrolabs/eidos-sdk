@@ -283,3 +283,21 @@ func TestUnconsumedResponsesAreReported(t *testing.T) {
 	assert.Contains(t, rec.all()[0], "get-status")
 	assert.Contains(t, rec.all()[0], "2")
 }
+
+func TestEventFixturesValidate(t *testing.T) {
+	types := EventTypes()
+	require.Len(t, types, 15)
+	s := New(t)
+	ah := map[string]string{"Authorization": bearer()}
+	var evs []map[string]any
+	for _, typ := range types {
+		ev := Event(typ)
+		assert.Equal(t, typ, ev["type"])
+		s.Respond("get-event", JSON(200, ev))
+		assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/events/"+ev["id"].(string), "", ah).StatusCode, typ)
+		evs = append(evs, ev)
+	}
+	s.Respond("list-events", JSON(200, EventList(true, evs...)))
+	assert.Equal(t, 200, do(t, "GET", s.URL()+"/v1/events", "", ah).StatusCode)
+	assert.NotEqual(t, Event(types[0])["id"], Event(types[0])["id"], "fresh ids")
+}

@@ -29,13 +29,26 @@ func readBody(resp *http.Response, limit int64) (body []byte, truncated bool, er
 // decodeJSON checks the status (any 2xx when ok is empty), reads the body with
 // the response cap and decodes it. It closes the body.
 func decodeJSON[T any](resp *http.Response, p callPolicy, ok ...int) (*T, error) {
+	return decodeWith(resp, p, func(body []byte) (*T, error) {
+		var out T
+		if err := json.Unmarshal(body, &out); err != nil {
+			return nil, err
+		}
+		return &out, nil
+	}, ok...)
+}
+
+// decodeWith is decodeJSON with the parsing left to the caller: a parse error is
+// a DecodeError. It closes the body.
+func decodeWith[T any](resp *http.Response, p callPolicy, parse func(body []byte) (T, error), ok ...int) (T, error) {
 	defer resp.Body.Close()
+	var zero T
 	fail := func() error {
 		return &DecodeError{Status: resp.StatusCode, RequestID: headerRequestID(resp.Header), IdempotencyKey: p.idempotencyKey}
 	}
 	if len(ok) == 0 {
 		if resp.StatusCode < 200 || resp.StatusCode > 299 {
-			return nil, fail()
+			return zero, fail()
 		}
 	} else {
 		found := false
@@ -43,21 +56,21 @@ func decodeJSON[T any](resp *http.Response, p callPolicy, ok ...int) (*T, error)
 			found = found || s == resp.StatusCode
 		}
 		if !found {
-			return nil, fail()
+			return zero, fail()
 		}
 	}
 	body, truncated, err := readBody(resp, maxResponseBytes)
 	if err != nil {
-		return nil, newConnectionError(err, p.idempotencyKey)
+		return zero, newConnectionError(err, p.idempotencyKey)
 	}
 	if truncated {
-		return nil, fail()
+		return zero, fail()
 	}
-	var out T
-	if err := json.Unmarshal(body, &out); err != nil {
-		return nil, fail()
+	out, err := parse(body)
+	if err != nil {
+		return zero, fail()
 	}
-	return &out, nil
+	return out, nil
 }
 
 var errResponseTooLarge = errors.New("eidos: la respuesta supera el tope")

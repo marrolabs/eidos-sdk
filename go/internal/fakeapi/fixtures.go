@@ -3,7 +3,9 @@ package fakeapi
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"math/big"
+	"sort"
 	"sync"
 )
 
@@ -343,4 +345,58 @@ func Usage(month string) map[string]any {
 		"month": month, "environment": "pruebas",
 		"data": []any{map[string]any{"type": "invoice", "issued": 3, "authorized": 2}},
 	}
+}
+
+// EventTypes lists the event types of the contract's webhooks section, sorted.
+func EventTypes() []string {
+	var doc struct {
+		Webhooks map[string]json.RawMessage `json:"webhooks"`
+	}
+	if err := json.Unmarshal(specJSON, &doc); err != nil {
+		panic("fakeapi: " + err.Error())
+	}
+	types := make([]string, 0, len(doc.Webhooks))
+	for t := range doc.Webhooks {
+		types = append(types, t)
+	}
+	sort.Strings(types)
+	return types
+}
+
+// Event is a valid event of the given type (the example of the contract's
+// webhooks section) with a fresh id. It panics for a type the contract lacks.
+func Event(eventType string) map[string]any {
+	var doc struct {
+		Webhooks map[string]struct {
+			Post struct {
+				RequestBody struct {
+					Content map[string]struct {
+						Example map[string]any `json:"example"`
+					} `json:"content"`
+				} `json:"requestBody"`
+			} `json:"post"`
+		} `json:"webhooks"`
+	}
+	if err := json.Unmarshal(specJSON, &doc); err != nil {
+		panic("fakeapi: " + err.Error())
+	}
+	w, ok := doc.Webhooks[eventType]
+	if !ok {
+		panic("fakeapi: the contract has no event " + eventType)
+	}
+	ev := w.Post.RequestBody.Content["application/json"].Example
+	if ev == nil {
+		panic("fakeapi: the contract has no example for " + eventType)
+	}
+	ev["id"] = ID("evt")
+	return ev
+}
+
+// EventList is a valid body for list-events.
+func EventList(hasMore bool, events ...map[string]any) map[string]any {
+	data := make([]any, len(events))
+	for i, e := range events {
+		data[i] = e
+	}
+	return map[string]any{"data": data, "has_more": hasMore}
 }

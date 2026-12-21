@@ -92,3 +92,17 @@ func (p *IssuerListParams) toGen() (*gen.ListIssuersParams, error) {
 	out.StartingAfter = optString(p.StartingAfter)
 	return out, nil
 }
+
+// EventListParams filters and pages a listing of events, newest first. Zero
+// values are left out.
+type EventListParams struct {
+	Type          string
+	Limit         int
+	StartingAfter string
+}
+
+// EventIterateParams filters a walk over events by sequence. A zero Limit is 100.
+type EventIterateParams struct {
+	Type  string
+	Limit int
+}

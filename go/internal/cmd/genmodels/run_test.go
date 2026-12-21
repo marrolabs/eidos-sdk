@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestRunWritesModelsFile(t *testing.T) {
+func TestRunWritesTheGeneratedFiles(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{"spec.json": toySpec, "source.json": toySource, "gen.go": toyGen}
 	for name, body := range files {
@@ -22,6 +22,10 @@ func TestRunWritesModelsFile(t *testing.T) {
 	out, err := os.ReadFile(p("models_gen.go"))
 	if err != nil || !strings.Contains(string(out), "type Alpha = gen.Alpha") {
 		t.Errorf("models_gen.go: %v\n%s", err, out)
+	}
+	ev, err := os.ReadFile(p("events_gen.go"))
+	if err != nil || !strings.Contains(string(ev), "func (e Event) AsZeta()") {
+		t.Errorf("events_gen.go: %v\n%s", err, ev)
 	}
 	if err := run(p("nope.json"), p("source.json"), p("gen.go"), dir); err == nil {
 		t.Error("a missing input was accepted")

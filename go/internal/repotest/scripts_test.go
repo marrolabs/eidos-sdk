@@ -291,6 +291,8 @@ func TestGenerateCheckDetectsDrift(t *testing.T) {
 		"go/webhooks/testdata/webhook-vectors.json",
 		"go/internal/gen/gen.go",
 		"go/models_gen.go",
+		"go/errors_gen.go",
+		"go/events_gen.go",
 	} {
 		t.Run(rel, func(t *testing.T) {
 			path := filepath.Join(dir, rel)

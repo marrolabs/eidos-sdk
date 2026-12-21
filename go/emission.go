@@ -82,6 +82,7 @@ func (c *Client) initServices() {
 	c.License = &LicenseService{c}
 	c.Usage = &UsageService{c}
 	c.Status = &StatusService{c}
+	c.Events = &EventsService{c}
 }
 
 func boolPtr(b bool) *bool { return &b }
