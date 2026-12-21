@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Regenera lo derivado del contrato fijado. Con --check solo comprueba que esté al día.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+check=0
+case "${1:-}" in
+  -h|--help)
+    cat <<'USO'
+Uso: scripts/generate [--check]
+
+Copia openapi/v1.json a go/internal/fakeapi/openapi.json y
+openapi/webhook-vectors.json a go/webhooks/testdata/webhook-vectors.json, y
+genera con oapi-codegen go/internal/gen/gen.go y con genmodels go/models_gen.go,
+go/errors_gen.go y go/events_gen.go.
+Con --check no escribe: genera en un temporal, compara y sale 1 nombrando lo
+que difiere.
+USO
+    exit 0 ;;
+  --check) check=1 ;;
+  "") ;;
+  *) echo "opción desconocida: $1" >&2; exit 2 ;;
+esac
+
+# Pairs "source:destination", relative to the repository root.
+pairs=(
+  "openapi/v1.json:go/internal/fakeapi/openapi.json"
+  "openapi/webhook-vectors.json:go/webhooks/testdata/webhook-vectors.json"
+)
+
+drift=0
+for pair in "${pairs[@]}"; do
+  src=${pair%%:*}
+  dst=${pair##*:}
+  if [ "$check" = 1 ]; then
+    tmp=$(mktemp)
+    cp "$ROOT/$src" "$tmp"
+    if ! cmp -s "$tmp" "$ROOT/$dst"; then
+      echo "desactualizado: $dst (corra scripts/generate)" >&2
+      drift=1
+    fi
+    rm -f "$tmp"
+  else
+    mkdir -p "$(dirname "$ROOT/$dst")"
+    cp "$ROOT/$src" "$ROOT/$dst"
+  fi
+done
+
+# Generated Go layer: oapi-codegen (pinned in tools/go.mod) and then genmodels.
+codegen() { # $1 = directory where gen.go, models_gen.go, errors_gen.go and events_gen.go are written
+  local out=$1
+  (cd "$ROOT/go/internal/gen" && go tool -modfile="$ROOT/tools/go.mod" oapi-codegen \
+    -config oapi-codegen.yaml -o "$out/gen.go" "$ROOT/openapi/v1.json")
+  (cd "$ROOT/go" && go run ./internal/cmd/genmodels \
+    -spec "$ROOT/openapi/v1.json" -source "$ROOT/openapi/SOURCE.json" \
+    -gen "$out/gen.go" -out "$out")
+}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+codegen "$work"
+if [ "$check" = 1 ]; then
+  for pair in "gen.go:go/internal/gen/gen.go" "models_gen.go:go/models_gen.go" "errors_gen.go:go/errors_gen.go" "events_gen.go:go/events_gen.go"; do
+    if ! cmp -s "$work/${pair%%:*}" "$ROOT/${pair##*:}"; then
+      echo "desactualizado: ${pair##*:} (corra scripts/generate)" >&2
+      drift=1
+    fi
+  done
+else
+  cp "$work/gen.go" "$ROOT/go/internal/gen/gen.go"
+  cp "$work/models_gen.go" "$ROOT/go/models_gen.go"
+  cp "$work/errors_gen.go" "$ROOT/go/errors_gen.go"
+  cp "$work/events_gen.go" "$ROOT/go/events_gen.go"
+fi
+exit "$drift"

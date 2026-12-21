@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Toy", "version": "1"},
+  "paths": {
+    "/v1/things": {"get": {"operationId": "listThings"}},
+    "/v1/status": {"get": {"operationId": "status"}}
+  },
+  "webhooks": {"thing.made": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Thing"}}}}}}},
+  "components": {"schemas": {
+    "Thing": {"type": "object"},
+    "Problem": {"type": "object", "properties": {"code": {"type": "string", "x-eidos-codes": [
+      {"code": "invalid_api_key", "status": 401, "title": "Clave inválida"}
+    ]}}}
+  }}
+}

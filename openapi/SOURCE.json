@@ -1,0 +1,12 @@
+{
+  "contract": {
+    "url": "https://api.eidos.marrolabs.com/v1/openapi.json",
+    "fetched_at": "2026-12-20T17:20:00-05:00",
+    "sha256": "f7e3836b259a1f68dde2b6f2a2dc6f4cdfa2f2215750043052650b92588e503e"
+  },
+  "webhook_vectors": {
+    "url": "https://docs.eidos.marrolabs.com/webhooks/vectores-firma.json",
+    "fetched_at": "2026-12-20T17:20:00-05:00",
+    "sha256": "b2e24279917608ac009e223177c37cd4ca896eb50daffcebbcf38e9c5790b5fc"
+  }
+}
