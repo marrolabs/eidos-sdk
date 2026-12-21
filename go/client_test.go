@@ -189,11 +189,11 @@ func TestUserAgent(t *testing.T) {
 	s := fakeapi.New(t)
 	s.Respond("get-status", fakeapi.JSON(200, fakeapi.ServiceStatus()), fakeapi.JSON(200, fakeapi.ServiceStatus()))
 	require.NoError(t, callStatus(newTestClient(t, s)))
-	require.NoError(t, callStatus(newTestClient(t, s, WithUserAgent("verith/1.4"))))
+	require.NoError(t, callStatus(newTestClient(t, s, WithUserAgent("miapp/1.0"))))
 	base := "eidos-sdk-go/" + Version + " go/" + runtime.Version()
 	reqs := s.Requests("get-status")
 	assert.Equal(t, base, reqs[0].Header.Get("User-Agent"))
-	assert.Equal(t, base+" verith/1.4", reqs[1].Header.Get("User-Agent"))
+	assert.Equal(t, base+" miapp/1.0", reqs[1].Header.Get("User-Agent"))
 
 	for _, p := range []string{"has space", "", strings.Repeat("a", 65), "tab\t", "ñ"} {
 		_, err := NewClient(WithAPIKey(testKey("test")), WithUserAgent(p))

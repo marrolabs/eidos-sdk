@@ -57,7 +57,7 @@ func WithTimeout(d time.Duration) Option {
 	return func(c *config) { c.timeout, c.hasTimeout = d, true }
 }
 
-// WithUserAgent appends a product (for example "verith/1.4") to the User-Agent.
+// WithUserAgent appends a product (for example "miapp/1.0") to the User-Agent.
 func WithUserAgent(product string) Option {
 	return func(c *config) { c.userAgent, c.hasUA = product, true }
 }
