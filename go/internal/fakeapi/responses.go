@@ -16,6 +16,8 @@ type Response struct {
 	header      http.Header
 	raw         bool
 	hangup      bool
+	cut         bool // serve only cutAfter bytes of the body, then drop the connection
+	cutAfter    int
 	delay       time.Duration
 }
 
@@ -56,6 +58,15 @@ func Bytes(status int, contentType string, body []byte) Response {
 // Raw answers exactly as given, without validating anything.
 func Raw(status int, contentType string, body []byte, h http.Header) Response {
 	return Response{status: status, contentType: contentType, body: func(string) []byte { return body }, header: h, raw: true}
+}
+
+// CutBody answers like Bytes (the whole body is validated against the contract)
+// but sends the headers, announces the full length, writes only the first after
+// bytes of the body and closes the connection: the reader sees a cut mid-stream.
+func CutBody(status int, contentType string, body []byte, after int) Response {
+	r := Bytes(status, contentType, body)
+	r.cut, r.cutAfter = true, max(0, min(after, len(body)-1))
+	return r
 }
 
 // Hangup closes the connection without answering.

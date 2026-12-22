@@ -152,4 +152,10 @@ func TestStatusGet(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, st)
 	assert.Equal(t, "pruebas", string(st.Environment))
+	assert.Equal(t, "operational", string(st.Eidos.Signing))
+	assert.Equal(t, "operational", string(st.SRI.Reception))
+	assert.Equal(t, "operational", string(st.SRI.Authorization))
+	assert.True(t, st.SRI.Known)
+	assert.Zero(t, st.Queued)
+	assert.Nil(t, st.Catalogs, "the catalogs state is absent unless the copy is old")
 }

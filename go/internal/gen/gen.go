@@ -1146,7 +1146,7 @@ type BuyerInput struct {
 	// ID Número de identificación.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+	// IDType Tipo de identificación.
 	IDType IdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres.
@@ -1588,7 +1588,7 @@ type EmailTemplate struct {
 	// Preview La plantilla armada con datos de muestra fijos y ficticios, tal como la vería el comprador.
 	Preview EmailTemplatePreview `json:"preview"`
 
-	// Scope Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+	// Scope issuer si es la plantilla de un emisor; account si es la de la cuenta.
 	Scope   SettingsScope `json:"scope"`
 	Subject string        `json:"subject"`
 
@@ -1839,7 +1839,7 @@ type IdentificationRequest struct {
 	// ID Número de identificación a validar.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+	// IDType Tipo de identificación.
 	IDType IdentificationType `json:"id_type"`
 }
 
@@ -2107,7 +2107,7 @@ type ItemOtherTaxInput struct {
 	// Rate Tarifa, como texto decimal (hasta 2 decimales y 4 dígitos); "0" si es cero.
 	Rate decimal.Decimal `json:"rate"`
 
-	// Tax Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+	// Tax Impuesto: ice o irbpnr. El IVA del ítem va en vat_code o tax_rate.
 	Tax OtherTaxKind `json:"tax"`
 }
 
@@ -2407,7 +2407,7 @@ type OtherTaxTotal struct {
 	// Code Código del impuesto.
 	Code string `json:"code"`
 
-	// Tax Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+	// Tax Impuesto: ice o irbpnr.
 	Tax                  OtherTaxKind   `json:"tax"`
 	AdditionalProperties map[string]any `json:"-"`
 }
@@ -2880,7 +2880,7 @@ type SMTPAuth string
 
 // SMTPSettings defines model for SMTPSettings.
 type SMTPSettings struct {
-	// Auth Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+	// Auth Método de autenticación.
 	Auth SMTPAuth `json:"auth"`
 
 	// ClientID Identificador de la aplicación OAuth2; null con password.
@@ -2912,7 +2912,7 @@ type SMTPSettings struct {
 	// RefreshTokenSet Hay un refresh_token guardado (nunca se devuelve).
 	RefreshTokenSet bool `json:"refresh_token_set"`
 
-	// Scope Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+	// Scope issuer si es la configuración de un emisor; account si es la de la cuenta.
 	Scope    SettingsScope        `json:"scope"`
 	Security SMTPSettingsSecurity `json:"security"`
 
@@ -2930,7 +2930,7 @@ type SMTPSettingsSecurity string
 
 // SMTPSettingsRequest defines model for SMTPSettingsRequest.
 type SMTPSettingsRequest struct {
-	// Auth Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+	// Auth Método de autenticación: password (por defecto; contraseña del servidor SMTP) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
 	Auth *SMTPAuth `json:"auth,omitempty"`
 
 	// ClientID Solo con oauth2: identificador de la aplicación OAuth2 del cliente.
@@ -3059,7 +3059,7 @@ type SettlementSupplierInput struct {
 	// ID Número de identificación del proveedor.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+	// IDType Tipo de identificación del proveedor. final_consumer se rechaza con settlement_final_consumer: una liquidación de compra no se emite a consumidor final.
 	IDType SupplierIdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres del proveedor.
@@ -3100,13 +3100,13 @@ type SRIServiceState string
 
 // SRIServiceStates defines model for SriServiceStates.
 type SRIServiceStates struct {
-	// Authorization Estado de un servicio del SRI: operational, degraded o down.
+	// Authorization Estado del servicio de autorización del SRI.
 	Authorization SRIServiceState `json:"authorization"`
 
 	// Known false cuando Eidos no pudo preguntar el estado del SRI: reception y authorization valen down sin que eso signifique SRI caído.
 	Known bool `json:"known"`
 
-	// Reception Estado de un servicio del SRI: operational, degraded o down.
+	// Reception Estado del servicio de recepción del SRI.
 	Reception            SRIServiceState `json:"reception"`
 	AdditionalProperties map[string]any  `json:"-"`
 }
@@ -3122,7 +3122,7 @@ type SupplierInput struct {
 	// ID Número de identificación.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+	// IDType Tipo de identificación.
 	IDType SupplierIdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres.
@@ -3259,7 +3259,7 @@ type SupportTaxInput struct {
 	// Rate Tarifa, como texto decimal. Obligatoria en ICE e IRBPNR (use "0" si es cero); el IVA no la lleva: toma su tarifa del code.
 	Rate *decimal.Decimal `json:"rate,omitempty"`
 
-	// Tax Impuesto de un documento de sustento: iva, ice o irbpnr.
+	// Tax Impuesto del documento: iva, ice o irbpnr.
 	Tax SupportTaxKind `json:"tax"`
 }
 

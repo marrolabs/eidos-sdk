@@ -14,7 +14,7 @@ Clientes para la API de facturación electrónica de [Eidos](https://docs.eidos.
 go get github.com/marrolabs/eidos-sdk/go
 ```
 
-Requiere Go 1.26 o posterior. La clave de API nunca se lee del entorno: pásela usted, desde su propia configuración o gestor de secretos (en los ejemplos, `loadAPIKey()`).
+Requiere Go 1.26 o posterior. **Dependencias:** el `go.mod` del módulo lista también módulos que solo usan sus propias pruebas (`testify`, `libopenapi-validator`, por el servidor falso que vive en el mismo módulo). No se compilan en el binario de quien integra el SDK, pero sí aparecen como requisitos en el grafo de módulos de su proyecto. La clave de API nunca se lee del entorno: pásela usted, desde su propia configuración o gestor de secretos (en los ejemplos, `loadAPIKey()`).
 
 ```go
 import eidos "github.com/marrolabs/eidos-sdk/go"
@@ -106,7 +106,7 @@ Por omisión, unos pocos reintentos con espera exponencial y fluctuación, con v
 - Un `500` y los demás `4xx` no se repiten nunca.
 - Un `DELETE` repetido tras un intento ambiguo (error de red, tiempo agotado del intento, `502` o `504`) que recibe `404` se da por hecho (devuelve éxito): el intento cuyo resultado se perdió ya lo borró. Un `404` en el primer intento sigue siendo `ErrNotFound`, y un `404` sin cuerpo `Problem` con el código `not_found` (el de un borde que desvía la ruta) también sigue siendo error.
 
-Un corte de red mientras se lee el cuerpo de una respuesta exitosa (2xx) no se repite: devuelve `*ConnectionError`, también en las lecturas; si la llamada es una lectura, usted puede repetirla sin riesgo.
+Un corte de red mientras se lee el cuerpo de una respuesta exitosa (2xx) cuenta como un error de red de ese intento: las lecturas y las descargas (XML, RIDE) lo repiten, y la emisión también, con la misma clave y los mismos bytes (Eidos devuelve el mismo comprobante). Las demás llamadas (correo, reencolar, crear, pruebas, los `PATCH` como `Issuers.Update` y `Issuers.UpdateEmissionPoint`, y la subida de la firma) no lo repiten y devuelven `*ConnectionError`. Un cuerpo que supera el tope sigue siendo `*DecodeError`, sin reintento.
 
 `eidos.WithRetryPolicy(eidos.RetryPolicy{})` apaga todo (útil si usted tiene su propia bandeja de salida).
 
@@ -222,7 +222,7 @@ Para trazas, envuelva su propio `http.Client` (con un `http.RoundTripper` suyo) 
 Desde la 1.0.0 el módulo sigue [SemVer](https://semver.org/lang/es/):
 
 - **Parche** (`1.0.x`): corrige errores; no cambia la API.
-- **Menor** (`1.x.0`): sincroniza el contrato de Eidos y agrega API sin romper la existente. `scripts/apicheck` lo comprueba con `apidiff` contra la última versión 1.x publicada: compara todo el módulo, también los tipos generados que la fachada reexporta con alias (sus campos son API pública); solo deja pasar métodos nuevos o cambiados de las interfaces del cliente generado y el valor de `Version` y `ContractSHA256`.
+- **Menor** (`1.x.0`): sincroniza el contrato de Eidos y agrega API sin romper la existente. `scripts/apicheck` lo comprueba con `apidiff` contra la última versión 1.x publicada: compara todo el módulo, también los tipos generados que la fachada reexporta con alias (sus campos son API pública), pero de lo generado solo cuentan los nombres que la API pública alcanza, calculados sobre la versión publicada (lo que queda fuera de `internal/gen` cuenta siempre); deja pasar métodos nuevos o cambiados de las interfaces del cliente generado, si alguna fuera alcanzable y el valor de `Version` y `ContractSHA256`.
 - **Incompatible**: solo con una ruta mayor nueva, `github.com/marrolabs/eidos-sdk/go/v2`.
 
 Quedan **fuera de la promesa** (pueden cambiar en una versión menor o de parche):

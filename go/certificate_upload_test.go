@@ -526,6 +526,7 @@ func TestUploadConnectionErrorHoldsNoLinkInAnyField(t *testing.T) {
 		require.NotEmpty(t, all, name)
 		for _, str := range all {
 			assert.NotContains(t, str, k.id, name)
+			assert.NotContains(t, str, k.link, name)
 		}
 		assert.ErrorIs(t, err, cause, name)
 		for _, other := range []error{io.EOF, net.ErrClosed, os.ErrDeadlineExceeded} {
