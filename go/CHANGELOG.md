@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/). Desde la 1.0.0 una versión menor no rompe la API pública; qué se promete y qué no, en [Compatibilidad](../README.md#compatibilidad).
 
+## 1.1.0 - 2026-12-22
+
+- Constante nueva `LicenseTierEntrepreneur` (`"entrepreneur"`): la licencia Emprendedor de Eidos (1 RUC, 1.000 comprobantes al año). Las versiones anteriores ya reciben ese valor sin error, como texto en `LicenseTier`.
+- Generado desde el contrato del 2026-12-22 (SHA-256 `e6d1a84d00c74adab0d798afd165b3b1854c1aae8c9d03981e2525183622cd47`).
+
 ## 1.0.2 - 2026-12-22
 
 - Un corte de red mientras se lee el cuerpo de una respuesta exitosa (2xx) se reintenta en las lecturas, las descargas y las emisiones (con la misma clave y los mismos bytes), como cualquier error de red; las demás llamadas siguen devolviendo `*ConnectionError` sin repetir.
