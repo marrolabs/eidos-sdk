@@ -106,7 +106,7 @@ func TestPathIDErrorNamesTheParameterNotTheValue(t *testing.T) {
 // use it. The one published pattern is the upload token's, which UploadCertificate
 // checks with uploadLinkTailRE: both must be the same expression.
 func TestContractPublishesNoPathPatterns(t *testing.T) {
-	raw, err := os.ReadFile("../openapi/v1.json")
+	raw, err := os.ReadFile("internal/fakeapi/openapi.json")
 	require.NoError(t, err)
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
@@ -162,7 +162,7 @@ func TestDoIdempotencyKeyOnlyOnEmissionRoutes(t *testing.T) {
 // TestIdempotentRoutesMatchContract derives the set from the contract: the
 // POST operations that declare an Idempotency-Key header.
 func TestIdempotentRoutesMatchContract(t *testing.T) {
-	raw, err := os.ReadFile("../openapi/v1.json")
+	raw, err := os.ReadFile("internal/fakeapi/openapi.json")
 	require.NoError(t, err)
 	var doc struct {
 		Paths map[string]map[string]struct {
@@ -192,7 +192,7 @@ func TestIdempotentRoutesMatchContract(t *testing.T) {
 // TestMaxPageLimitMatchesTheContract pins maxPageLimit to the published
 // maximum of every `limit` query parameter.
 func TestMaxPageLimitMatchesTheContract(t *testing.T) {
-	raw, err := os.ReadFile("../openapi/v1.json")
+	raw, err := os.ReadFile("internal/fakeapi/openapi.json")
 	require.NoError(t, err)
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`

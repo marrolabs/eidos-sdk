@@ -2,6 +2,10 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/). Desde la 1.0.0 una versión menor no rompe la API pública; qué se promete y qué no, en [Compatibilidad](../README.md#compatibilidad).
 
+## 1.0.1 - 2026-12-22
+
+- Las pruebas del módulo ya no leen archivos fuera de él: `go test` pasa también desde el módulo descargado. Sin cambios en la API ni en el comportamiento.
+
 ## 1.0.0 - 2026-12-22
 
 Primera versión estable, tras una auditoría del SDK. Desde aquí la API pública sigue SemVer: los parches no la cambian, las versiones menores solo agregan y un cambio incompatible exige una ruta mayor nueva (`.../go/v2`); `scripts/apicheck` lo vigila contra la última 1.x publicada con `apidiff`, incluidos los campos de los tipos generados que la fachada reexporta con alias. Lo que queda fuera de la promesa (valores nuevos de enumeraciones y códigos de error, literales sin nombres de campo, textos de error, versión mínima de Go, detalles de reintentos) está en [Compatibilidad](../README.md#compatibilidad). Los cambios que siguen son respecto de `0.1.0`.
