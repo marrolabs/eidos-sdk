@@ -5,7 +5,7 @@ package eidos
 import "github.com/marrolabs/eidos-sdk/go/internal/gen"
 
 // ContractSHA256 is the SHA-256 of the contract (openapi/v1.json) this SDK was generated from.
-const ContractSHA256 = "f36070ebb3536a879c150ad365f3fcd7b747e0bd4eb0421e82d8f30b2254c728"
+const ContractSHA256 = "e6d1a84d00c74adab0d798afd165b3b1854c1aae8c9d03981e2525183622cd47"
 
 // facadeReplacedSchemas are the contract's schemas the facade replaces with its
 // own types (Event, Page[T]); they have no alias here.
@@ -405,6 +405,7 @@ type LicenseTier = gen.LicenseTier
 
 const (
 	LicenseTierCustom       = gen.LicenseTierCustom
+	LicenseTierEntrepreneur = gen.LicenseTierEntrepreneur
 	LicenseTierIntegrator   = gen.LicenseTierIntegrator
 	LicenseTierInternal     = gen.LicenseTierInternal
 	LicenseTierProfessional = gen.LicenseTierProfessional

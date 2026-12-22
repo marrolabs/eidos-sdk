@@ -395,6 +395,7 @@ func (e LicenseStatus) Valid() bool {
 // Defines values for LicenseTier.
 const (
 	LicenseTierCustom       LicenseTier = "custom"
+	LicenseTierEntrepreneur LicenseTier = "entrepreneur"
 	LicenseTierIntegrator   LicenseTier = "integrator"
 	LicenseTierInternal     LicenseTier = "internal"
 	LicenseTierProfessional LicenseTier = "professional"
@@ -406,6 +407,8 @@ const (
 func (e LicenseTier) Valid() bool {
 	switch e {
 	case LicenseTierCustom:
+		return true
+	case LicenseTierEntrepreneur:
 		return true
 	case LicenseTierIntegrator:
 		return true
