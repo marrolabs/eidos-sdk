@@ -34,8 +34,9 @@ func TestReceiptsGetListAll(t *testing.T) {
 	s.Respond("list-receipts", fakeapi.JSON(200, fakeapi.ReceiptList(true, receiptWithID(a))))
 	yes := true
 	page, err := c.Receipts.List(ctx, &eidos.ReceiptListParams{
-		Type: "invoice", Status: "rejected", IssuerID: fakeapi.ID("iss"), Reference: "pedido-1",
-		CreatedFrom: "2026-12-01", CreatedTo: "2026-12-31", NeedsAttention: &yes, Limit: 5, StartingAfter: fakeapi.ID("rcp"),
+		Type: eidos.ReceiptTypeInvoice, Status: eidos.ReceiptStatusRejected, IssuerID: fakeapi.ID("iss"), Reference: "pedido-1",
+		CreatedFrom: mustDate(t, 2026, time.December, 1), CreatedTo: mustDate(t, 2026, time.December, 31),
+		NeedsAttention: &yes, Limit: 5, StartingAfter: fakeapi.ID("rcp"),
 	})
 	require.NoError(t, err)
 	assert.True(t, page.HasMore)
@@ -57,26 +58,29 @@ func TestReceiptsGetListAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, s.Requests("list-receipts")[1].Query)
 
-	// A bad date is a local error and sends nothing.
-	_, err = c.Receipts.List(ctx, &eidos.ReceiptListParams{CreatedFrom: "01/12/2026"})
-	assert.ErrorIs(t, err, eidos.ErrInvalidArgument)
-	assert.Len(t, s.Requests("list-receipts"), 2)
+	// Zero Dates are unset: only the date given goes in the query.
+	s.Respond("list-receipts", fakeapi.JSON(200, fakeapi.ReceiptList(false)))
+	_, err = c.Receipts.List(ctx, &eidos.ReceiptListParams{CreatedTo: mustDate(t, 2026, time.December, 31)})
+	require.NoError(t, err)
+	q = s.Requests("list-receipts")[2].Query
+	assert.False(t, q.Has("created_from"))
+	assert.Equal(t, "2026-12-31", q.Get("created_to"))
 
 	// All walks the pages with the last id as cursor.
 	s.Respond("list-receipts",
 		fakeapi.JSON(200, fakeapi.ReceiptList(true, receiptWithID(a), receiptWithID(b))),
 		fakeapi.JSON(200, fakeapi.ReceiptList(false, receiptWithID(d))))
 	var ids []string
-	for r, err := range c.Receipts.All(ctx, &eidos.ReceiptListParams{Status: "authorized"}) {
+	for r, err := range c.Receipts.All(ctx, &eidos.ReceiptListParams{Status: eidos.ReceiptStatusAuthorized}) {
 		require.NoError(t, err)
 		ids = append(ids, r.ID)
 	}
 	assert.Equal(t, []string{a, b, d}, ids)
 	reqs := s.Requests("list-receipts")
-	require.Len(t, reqs, 4)
-	assert.Empty(t, reqs[2].Query.Get("starting_after"))
-	assert.Equal(t, b, reqs[3].Query.Get("starting_after"))
-	assert.Equal(t, "authorized", reqs[3].Query.Get("status"))
+	require.Len(t, reqs, 5)
+	assert.Empty(t, reqs[3].Query.Get("starting_after"))
+	assert.Equal(t, b, reqs[4].Query.Get("starting_after"))
+	assert.Equal(t, "authorized", reqs[4].Query.Get("status"))
 }
 
 func TestFindByReference(t *testing.T) {
@@ -229,4 +233,11 @@ func TestReceiptEvents(t *testing.T) {
 	require.Len(t, l.Data, 2)
 	assert.Equal(t, "accepted", l.Data[0].Step)
 	assert.Equal(t, "built", l.Data[1].Step)
+}
+
+func mustDate(t *testing.T, y int, m time.Month, d int) eidos.Date {
+	t.Helper()
+	v, err := eidos.NewDate(y, m, d)
+	require.NoError(t, err)
+	return v
 }

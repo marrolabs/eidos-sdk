@@ -1,0 +1,6 @@
+go test fuzz v1
+string("eup_Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab\x1a3Ab3Ab3Ab3Ab3Z")
+string("0")
+string("0")
+string("1")
+string("0")

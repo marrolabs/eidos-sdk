@@ -14,7 +14,7 @@ type DebitNotesService struct{ c *Client }
 // saved before the call, to repeat it safely; nil opts generate one for the call.
 func (s *DebitNotesService) Issue(ctx context.Context, req DebitNoteRequest, opts *IssueOptions) (*Receipt, error) {
 	return issueReceipt(ctx, opts, func(ctx context.Context, key string, prefer *string, _ ...gen.RequestEditorFn) (*http.Response, error) {
-		return s.c.gen.IssueDebitNote(ctx, &gen.IssueDebitNoteParams{IdempotencyKey: key, Prefer: prefer}, req)
+		return s.c.gen.IssueDebitNote(ctx, &gen.IssueDebitNoteParams{IdempotencyKey: &key, Prefer: prefer}, req)
 	})
 }
 
@@ -29,5 +29,8 @@ func (s *DebitNotesService) Preview(ctx context.Context, req DebitNoteRequest) (
 // Reissue re-issues a rejected receipt of this type. A nil req re-issues it as
 // stored; otherwise req carries the corrected document and the SDK sets its type.
 func (s *DebitNotesService) Reissue(ctx context.Context, receiptID string, req *DebitNoteReissueRequest, opts *IssueOptions) (*Receipt, error) {
+	if err := pathID("receipt_id", receiptID); err != nil {
+		return nil, err
+	}
 	return reissueReceipt(ctx, s.c, receiptID, req, (*gen.ReissueReceiptJSONBody).FromDebitNoteReissueRequest, opts)
 }

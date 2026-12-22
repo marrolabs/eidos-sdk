@@ -12,8 +12,12 @@ import (
 	eidos "github.com/marrolabs/eidos-sdk/go"
 )
 
+// SignatureHeader is the name of the HTTP header that carries the signature of
+// a delivery; pass its value to Verify.
+const SignatureHeader = "Eidos-Signature"
+
 // Tolerance is how far the timestamp of a signature may be from now, in
-// either direction. It cannot be changed.
+// either direction: 5 minutes, as the protocol defines it.
 const Tolerance = 5 * time.Minute
 
 var (
@@ -29,7 +33,7 @@ var (
 	ErrBody = errors.New("eidos: el cuerpo del webhook no es un evento válido")
 )
 
-// Verify checks the Eidos-Signature header against the raw body and returns
+// Verify checks the SignatureHeader value against the raw body and returns
 // the decoded event. The secret is the endpoint's signing value, used as is
 // (with or without its prefix, never base64-decoded); body must be the raw
 // bytes received, before any JSON decoding.

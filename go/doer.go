@@ -78,6 +78,7 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 		}
 		body = b
 	}
+	ambiguous := false // an earlier attempt may have been processed by Eidos
 	for n := 0; ; n++ {
 		att := req.Clone(ctx)
 		if body != nil {
@@ -89,14 +90,41 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 		if err == nil {
 			return resp, nil
 		}
+		if ambiguous && req.Method == http.MethodDelete && p.class == classRead && isNotFound(err) {
+			// The retried DELETE finds nothing: the attempt that lost its answer
+			// did the deletion. A 404 on the first attempt stays an error.
+			return &http.Response{Status: "204 No Content", StatusCode: http.StatusNoContent, Header: http.Header{}, Body: http.NoBody, Request: req}, nil
+		}
+		ambiguous = ambiguous || isAmbiguous(err)
 		delay, ok := d.c.nextWait(ctx, p, err, after, n)
 		if !ok {
 			return nil, err
+		}
+		var last *Error
+		if dl, has := ctx.Deadline(); has && errors.As(err, &last) && time.Until(dl) < delay {
+			return nil, err // the wait would outlive the call: report the server's answer
 		}
 		if serr := d.c.sleep(ctx, delay); serr != nil {
 			return nil, newConnectionError(serr, p.idempotencyKey)
 		}
 	}
+}
+
+// isNotFound reports whether err is Eidos's own "not found" answer: a 404 whose
+// Problem carries the not_found code. A bare 404 (an edge that misroutes) is not.
+func isNotFound(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Status == http.StatusNotFound && e.Code == CodeNotFound
+}
+
+// isAmbiguous reports whether a failed attempt may still have been processed:
+// a network error, an attempt timeout, or a 502 or 504.
+func isAmbiguous(err error) bool {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Status == http.StatusBadGateway || e.Status == http.StatusGatewayTimeout
+	}
+	return true
 }
 
 // nextWait says whether to repeat after err (the n-th failed attempt, from 0)

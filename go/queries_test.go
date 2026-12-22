@@ -64,7 +64,7 @@ func TestIdentificationsValidateIsRepeatedLikeARead(t *testing.T) {
 	ctx := context.Background()
 	s := fakeapi.New(t)
 	c := emissionClient(t, s)
-	req := eidos.IdentificationRequest{IDType: eidos.IdentificationRequestIDTypeRUC, ID: "1790000002001"}
+	req := eidos.IdentificationRequest{IDType: eidos.IdentificationTypeRUC, ID: "1790000002001"}
 
 	s.Respond("validate-identification", fakeapi.Hangup(), fakeapi.JSON(200, fakeapi.IdentificationResult(true)))
 	r, err := c.Identifications.Validate(ctx, req)

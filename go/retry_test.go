@@ -68,7 +68,7 @@ func classCases() []classCase {
 		{"emission", classEmission, "issue-invoice", fakeapi.JSON(201, fakeapi.Receipt()),
 			func(ctx context.Context, c *Client, body []byte) (*http.Response, error) {
 				k := policyOf(ctx).idempotencyKey
-				return c.gen.IssueInvoiceWithBody(ctx, &gen.IssueInvoiceParams{IdempotencyKey: k}, "application/json", bytes.NewReader(body))
+				return c.gen.IssueInvoiceWithBody(ctx, &gen.IssueInvoiceParams{IdempotencyKey: &k}, "application/json", bytes.NewReader(body))
 			}},
 		{"unsafe", classUnsafe, "email-receipt", fakeapi.JSON(202, fakeapi.EmailAccepted()),
 			func(ctx context.Context, c *Client, body []byte) (*http.Response, error) {

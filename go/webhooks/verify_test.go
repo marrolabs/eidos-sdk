@@ -231,3 +231,9 @@ func TestVerifyUsesConstantTimeCompare(t *testing.T) {
 		t.Fatal("verify.go does not call hmac.Equal")
 	}
 }
+
+func TestSignatureHeaderName(t *testing.T) {
+	if webhooks.SignatureHeader != "Eidos-Signature" {
+		t.Fatalf("SignatureHeader = %q", webhooks.SignatureHeader)
+	}
+}

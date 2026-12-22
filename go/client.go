@@ -19,17 +19,10 @@ const DefaultBaseURL = "https://api.eidos.marrolabs.com"
 
 const defaultTimeout = 30 * time.Second
 
-// Mode is the mode an API key works in.
-type Mode string
-
-const (
-	ModeTest Mode = "test"
-	ModeLive Mode = "live"
-)
-
 const maxKeyLength = 128
 
-// ModeOf reports the mode of a well-formed API key.
+// ModeOf reports the mode of a well-formed API key: ModeTest or ModeLive, the
+// same Mode the API's resources and events carry.
 func ModeOf(apiKey string) (Mode, bool) {
 	if len(apiKey) > maxKeyLength {
 		return "", false
@@ -151,7 +144,11 @@ func NewClient(opts ...Option) (*Client, error) {
 	}
 	c.retry = DefaultRetryPolicy()
 	if cfg.hasRetry {
-		c.retry = cfg.retry
+		rp, err := cfg.retry.normalized()
+		if err != nil {
+			return nil, err
+		}
+		c.retry = rp
 	}
 	c.sleep, c.jitter = defaultSleep, defaultJitter
 	c.rebuild(keyFn)

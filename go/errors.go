@@ -1,6 +1,7 @@
 package eidos
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // ErrInvalidArgument is wrapped (with %w) by the errors the SDK returns for a
@@ -36,24 +38,72 @@ type Error struct {
 	members map[string]json.RawMessage
 }
 
+// maxTextRunes caps each server-controlled field in Error().
+const maxTextRunes = 200
+
+// isInvisible reports the runes Error() never prints.
+func isInvisible(r rune) bool {
+	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp)
+}
+
+// stripInvisible drops invalid UTF-8 and every invisible rune: what Error()
+// would print of s before the length cut.
+func stripInvisible(s string) string {
+	return strings.Map(func(r rune) rune {
+		if isInvisible(r) {
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))
+}
+
+// cleanText makes server-controlled text safe for logs and terminals: control
+// characters (C0, DEL, C1), format characters (bidi controls, zero width) and
+// line or paragraph separators are dropped, and the text is cut to 200 runes.
+func cleanText(s string) string {
+	cut := false
+	if len(s) > 4*maxTextRunes+16 {
+		s = s[:4*maxTextRunes+16] // enough for 200 runes after the drops of a normal text
+		cut = true
+	}
+	var b strings.Builder
+	n := 0
+	for _, r := range strings.ToValidUTF8(s, "") {
+		if isInvisible(r) {
+			continue
+		}
+		if n == maxTextRunes {
+			b.WriteString("…")
+			return b.String()
+		}
+		b.WriteRune(r)
+		n++
+	}
+	if cut {
+		b.WriteString("…") // cut by bytes: say so, whatever was left
+	}
+	return b.String()
+}
+
 // Error returns "eidos: 409 reference_taken: <title> (request_id req_x)".
 func (e *Error) Error() string {
 	if e == nil {
 		return "eidos: <nil>"
 	}
+	code, title, reqID := cleanText(e.Code), cleanText(e.Title), cleanText(e.RequestID)
 	var b strings.Builder
 	fmt.Fprintf(&b, "eidos: %d", e.Status)
-	if e.Code != "" {
-		b.WriteString(" " + e.Code)
+	if code != "" {
+		b.WriteString(" " + code)
 	}
-	if e.Title != "" {
-		if e.Code != "" {
+	if title != "" {
+		if code != "" {
 			b.WriteString(":")
 		}
-		b.WriteString(" " + e.Title)
+		b.WriteString(" " + title)
 	}
-	if e.RequestID != "" {
-		fmt.Fprintf(&b, " (request_id %s)", e.RequestID)
+	if reqID != "" {
+		fmt.Fprintf(&b, " (request_id %s)", reqID)
 	}
 	return b.String()
 }
@@ -133,32 +183,42 @@ func newConnectionError(err error, key string) *ConnectionError {
 }
 
 // errorFromResponse builds the *Error of a non-success response. truncated means
-// the body was longer than the cap: nothing of it is used.
+// the body was longer than the cap: nothing of it is used. The core members are
+// read one by one, so a malformed one does not hide the others.
 func errorFromResponse(status int, h http.Header, body []byte, truncated bool) *Error {
 	e := &Error{Status: status, RequestID: headerRequestID(h)}
-	if truncated || len(body) == 0 || !isProblemJSON(h) {
-		return e
-	}
-	var p Problem
-	if err := json.Unmarshal(body, &p); err != nil {
+	mt := mediaType(h)
+	body = stripBOM(body)
+	if truncated || len(body) == 0 || (mt != "application/problem+json" && mt != "application/json") {
 		return e
 	}
 	var members map[string]json.RawMessage
-	if err := json.Unmarshal(body, &members); err != nil {
+	if err := json.Unmarshal(body, &members); err != nil || members == nil {
 		return e
 	}
+	str := func(name string) string {
+		var v string
+		_ = json.Unmarshal(members[name], &v)
+		return v
+	}
+	if mt == "application/json" && str("code") == "" && (str("type") == "" || str("title") == "") {
+		return e // a plain JSON error that is not a Problem
+	}
+	var p Problem
+	_ = json.Unmarshal(body, &p) // best effort: members of another type stay zero
 	e.Problem, e.members = &p, members
-	e.Code, e.Title, e.Type = p.Code, p.Title, p.Type
-	if p.RequestID != "" {
-		e.RequestID = p.RequestID
+	e.Code, e.Title, e.Type, e.Detail = str("code"), str("title"), str("type"), str("detail")
+	if v := str("request_id"); v != "" {
+		e.RequestID = v
 	}
-	e.Detail = deref(p.Detail)
-	if p.Errors != nil {
-		e.Errors = *p.Errors
+	e.ReceiptID, e.IssuerID, e.EmissionPointID = str("receipt_id"), str("issuer_id"), str("emission_point_id")
+	e.IdempotencyKey = str("idempotency_key")
+	var fields []FieldError
+	if json.Unmarshal(members["errors"], &fields) == nil {
+		e.Errors = fields
 	}
-	e.ReceiptID, e.IssuerID, e.EmissionPointID = deref(p.ReceiptID), deref(p.IssuerID), deref(p.EmissionPointID)
-	if p.RetryAfter != nil && *p.RetryAfter > 0 {
-		e.RetryAfter = clampSeconds(int64(*p.RetryAfter))
+	if d, ok := bodyRetryAfter(members["retry_after"]); ok {
+		e.RetryAfter = d
 	}
 	if d, ok := retryAfterHeader(h, time.Now()); ok {
 		e.RetryAfter = d
@@ -166,16 +226,41 @@ func errorFromResponse(status int, h http.Header, body []byte, truncated bool) *
 	return e
 }
 
-func deref(s *string) string {
-	if s == nil {
-		return ""
+// bodyRetryAfter reads the retry_after member: a whole number of seconds. A
+// member that is present but is not one (a float, an exponent, a string, a count
+// that overflows int64) counts as over any cap, the same rule as the header. Null,
+// zero and negative counts are absent.
+func bodyRetryAfter(raw json.RawMessage) (time.Duration, bool) {
+	v := strings.TrimSpace(string(raw))
+	if v == "" || v == "null" {
+		return 0, false
 	}
-	return *s
+	digits := strings.TrimPrefix(v, "-")
+	if !allDigits(digits) {
+		return maxRetryAfter, true
+	}
+	secs, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		if digits != v {
+			return 0, false // a huge negative count is no wait
+		}
+		return maxRetryAfter, true
+	}
+	if secs <= 0 {
+		return 0, false
+	}
+	return clampSeconds(secs), true
 }
 
-func isProblemJSON(h http.Header) bool {
+// stripBOM drops a leading UTF-8 byte order mark.
+func stripBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) }
+
+func mediaType(h http.Header) string {
 	mt, _, err := mime.ParseMediaType(h.Get("Content-Type"))
-	return err == nil && mt == "application/problem+json"
+	if err != nil {
+		return ""
+	}
+	return mt
 }
 
 // headerRequestID reads Eidos-Request-Id, accepting only short printable ASCII.
@@ -207,9 +292,10 @@ func retryAfterHeader(h http.Header, now time.Time) (time.Duration, bool) {
 	if v == "" {
 		return 0, false
 	}
-	if s, err := strconv.ParseInt(v, 10, 64); err == nil {
-		if s < 0 {
-			return 0, false
+	if allDigits(v) {
+		s, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return maxRetryAfter, true // too large for int64: far over any cap
 		}
 		return clampSeconds(s), true
 	}
@@ -221,4 +307,14 @@ func retryAfterHeader(h http.Header, now time.Time) (time.Duration, bool) {
 		return min(d, maxRetryAfter), true
 	}
 	return 0, false
+}
+
+// allDigits reports whether v is only ASCII digits (no sign, no space).
+func allDigits(v string) bool {
+	for i := 0; i < len(v); i++ {
+		if v[i] < '0' || v[i] > '9' {
+			return false
+		}
+	}
+	return v != ""
 }

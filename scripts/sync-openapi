@@ -53,6 +53,12 @@ fi
 # Validate everything before touching the pinned files.
 jq -e '.openapi | startswith("3.1.")' "$tmp/v1.json" >/dev/null \
   || { echo "el contrato no es un OpenAPI 3.1.x válido; no se cambió nada" >&2; exit 1; }
+# Names that end up in generated Go code must be plain identifiers (\A and \z, not ^ and $:
+# in jq's regex engine those match at every line break).
+jq -e '[(.components.schemas // {} | keys[]) | test("\\A[A-Za-z][A-Za-z0-9]*\\z")] | all' "$tmp/v1.json" >/dev/null \
+  || { echo "el contrato trae un nombre de esquema que no es un identificador simple; no se cambió nada" >&2; exit 1; }
+jq -e '[(.webhooks // {} | keys[]) | test("\\A[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+\\z")] | all' "$tmp/v1.json" >/dev/null \
+  || { echo "el contrato trae un nombre de webhook inválido; no se cambió nada" >&2; exit 1; }
 jq -e '.version == 1' "$tmp/vectors.json" >/dev/null \
   || { echo "los vectores no son de la versión 1; no se cambió nada" >&2; exit 1; }
 

@@ -3,6 +3,7 @@ package decimal_test
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -76,8 +77,8 @@ func TestKeepsTheText(t *testing.T) {
 	if string(b) != `"2.50"` {
 		t.Errorf("From marshal = %s", b)
 	}
-	if !decimal.Must("1.50").Decimal().Equal(sdec.RequireFromString("1.5")) {
-		t.Error("Decimal() lost the value")
+	if !decimal.Must("1.50").Shopspring().Equal(sdec.RequireFromString("1.5")) {
+		t.Error("Shopspring() lost the value")
 	}
 }
 
@@ -95,7 +96,7 @@ func TestRejectsJSONNumbersAndNull(t *testing.T) {
 
 func TestZeroValue(t *testing.T) {
 	var d decimal.Decimal
-	if !d.Decimal().IsZero() {
+	if !d.IsZero() || !d.Shopspring().IsZero() {
 		t.Error("zero value is not zero")
 	}
 	if d.String() != "0" {
@@ -134,5 +135,39 @@ func TestDoesNotTouchShopspringGlobals(t *testing.T) {
 	sdec.TrimTrailingZeros, sdec.MarshalJSONWithoutQuotes = false, false
 	if sdec.TrimTrailingZeros || sdec.MarshalJSONWithoutQuotes {
 		t.Error("the package changed a shopspring global")
+	}
+}
+
+// Decimal is not comparable with ==: "1.5" and "1.50" are the same number
+// with different texts, so == would silently compare the texts.
+func TestNotComparable(t *testing.T) {
+	if reflect.TypeFor[decimal.Decimal]().Comparable() {
+		t.Error("Decimal is comparable; == would compare texts, not values")
+	}
+}
+
+func TestCompareByValue(t *testing.T) {
+	a, b, c := decimal.Must("1.5"), decimal.Must("1.50"), decimal.Must("-2")
+	if !a.Equal(b) || !b.Equal(a) {
+		t.Error("1.5 and 1.50 are not Equal")
+	}
+	if a.Equal(c) {
+		t.Error("1.5 Equal -2")
+	}
+	if a.Cmp(b) != 0 || a.Cmp(c) != 1 || c.Cmp(a) != -1 {
+		t.Errorf("Cmp = %d %d %d", a.Cmp(b), a.Cmp(c), c.Cmp(a))
+	}
+	var zero decimal.Decimal
+	if !zero.IsZero() || !decimal.Must("0.00").IsZero() || !decimal.Must("-0.0").IsZero() || a.IsZero() {
+		t.Error("IsZero is wrong")
+	}
+	if !zero.Equal(decimal.Must("0.000")) {
+		t.Error("the zero value is not Equal to 0.000")
+	}
+	if !decimal.Must("1.50").Shopspring().Equal(sdec.RequireFromString("1.5")) {
+		t.Error("Shopspring() lost the value")
+	}
+	if got := decimal.Must("1.50").Shopspring().StringFixed(2); got != "1.50" {
+		t.Errorf("Shopspring().StringFixed(2) = %q", got)
 	}
 }

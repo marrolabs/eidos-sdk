@@ -8,13 +8,15 @@ import (
 	"github.com/marrolabs/eidos-sdk/go/internal/decimal"
 )
 
-// Decimal is an exact decimal number. It travels as a JSON string and keeps
-// the text it was read from: "10.00" is written back as "10.00". It never
-// passes through a floating point number. The zero value is 0.
+// Decimal is an exact decimal number, used for every amount of money. It
+// travels as a JSON string and keeps the text it was read from: "10.00" is
+// written back as "10.00". It never passes through a floating point number.
+// The zero value is 0.
+//
+// It is not comparable with == (that would compare texts: "1.5" and "1.50"
+// differ); Equal, Cmp and IsZero compare numbers, and Shopspring returns a
+// shopspring/decimal value for arithmetic.
 type Decimal = decimal.Decimal
-
-// Money is a Decimal that holds an amount of money.
-type Money = Decimal
 
 // ErrDecimalSyntax is wrapped by the errors of ParseDecimal and MustDecimal
 // (which also wrap ErrInvalidArgument) and by those of reading a Decimal from

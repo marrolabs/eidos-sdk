@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Compara la API pública del módulo de Go con la de la última versión 1.x
+# publicada (etiqueta go/v1.X.Y) y falla ante un cambio incompatible: dentro de
+# la 1.x solo se puede agregar.
+#
+# Usa apidiff (golang.org/x/exp/cmd/apidiff, fijado en tools/go.mod) con -m
+# (módulo) y -allow-internal, tanto al escribir los datos de exportación como al
+# comparar. Se compara TODO el módulo, también go/internal/gen: la fachada
+# reexporta tipos generados con alias (type X = gen.X), así que sus campos son API
+# pública, y apidiff solo los ve si no ignora las rutas internal.
+#
+# Lista de permitidos (corta, a propósito):
+#   - Métodos agregados o cambiados de ClientInterface y de
+#     ClientWithResponsesInterface, solo en internal/gen: el cliente que genera
+#     oapi-codegen crece con cada operación del contrato y nadie lo implementa.
+#     Quitar un método o la interfaz entera sí falla.
+#   - Los valores de las constantes ContractSHA256 y Version, que cambian en
+#     cada versión por definición (cambiarles el tipo sí falla).
+# Todo lo demás cuenta. Si apidiff no corre, no escribe datos o imprime algo que
+# no es una lista de cambios, el script falla con la causa.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT"
+
+fail() { echo "apicheck: $*" >&2; exit 1; }
+
+tag=$(git tag -l 'go/v1.*' | grep -E '^go/v1\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+if [ -z "$tag" ]; then
+  echo "sin versión 1.x publicada: nada que comparar"
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/old"
+
+# step "descripción" archivo_de_errores orden…: corre la orden y, si falla, la
+# descripción y lo que escribió en stderr.
+step() {
+  local what=$1 err=$2
+  shift 2
+  if ! "$@" 2>"$err"; then
+    echo "apicheck: falló $what:" >&2
+    cat "$err" >&2
+    exit 1
+  fi
+}
+
+step "git archive $tag" "$tmp/archive.err" git archive -o "$tmp/old.tar" "$tag" go
+step "tar de $tag" "$tmp/tar.err" tar -x -C "$tmp/old" -f "$tmp/old.tar"
+
+modfile="$ROOT/tools/go.mod"
+mod=$(cd "$ROOT/go" && go list -m) || fail "go list -m falló"
+export_api() { # directorio archivo
+  (cd "$1" && go tool -modfile="$modfile" apidiff -m -allow-internal -w "$2" "$mod" >/dev/null)
+}
+step "apidiff -w sobre $tag" "$tmp/w-old.err" export_api "$tmp/old/go" "$tmp/old.exp"
+step "apidiff -w sobre la versión actual" "$tmp/w-new.err" export_api "$ROOT/go" "$tmp/new.exp"
+[ -s "$tmp/old.exp" ] || fail "los datos de exportación de $tag salieron vacíos"
+[ -s "$tmp/new.exp" ] || fail "los datos de exportación de la versión actual salieron vacíos"
+
+compare() {
+  (cd "$ROOT/go" && go tool -modfile="$modfile" apidiff -m -allow-internal -incompatible "$tmp/old.exp" "$tmp/new.exp" >"$tmp/diff.out")
+}
+step "apidiff al comparar con $tag" "$tmp/cmp.err" compare
+
+# Con -incompatible apidiff imprime solo líneas «- …»; cualquier otra cosa es un
+# formato que no conocemos y no se puede dar por bueno.
+odd=$(grep -Ev '^- |^$' "$tmp/diff.out" || true)
+[ -z "$odd" ] || fail "formato inesperado de apidiff (se esperaban líneas «- …»):
+$odd"
+
+gen='\./internal/gen\.(ClientInterface|ClientWithResponsesInterface)\.[A-Za-z0-9_]+'
+bad=$(grep '^- ' "$tmp/diff.out" \
+  | grep -Ev "^- $gen: (added|changed from )" \
+  | grep -Ev '^- (ContractSHA256|Version): value changed from ' || true)
+if [ -n "$bad" ]; then
+  echo "apicheck: cambios incompatibles con $tag (la 1.x solo agrega; un cambio así exige go/v2):" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+echo "apicheck: la API es compatible con $tag"

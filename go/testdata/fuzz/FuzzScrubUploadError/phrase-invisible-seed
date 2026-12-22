@@ -1,0 +1,6 @@
+go test fuzz v1
+string("frase-secreta-larga\r")
+string("\u200bfrase-secreta-larga")
+string("x")
+string("k")
+string("frase-secreta-larga")

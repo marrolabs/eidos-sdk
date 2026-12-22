@@ -9,16 +9,27 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"slices"
 	"sort"
 	"strings"
 )
 
 // reservedNames are the names the facade (package eidos) defines by hand; a
-// generated alias with one of them would collide.
+// generated alias with one of them would collide. Mode is not here: the
+// contract's Mode schema (test, live) is the facade's Mode, so the alias and
+// its constants ModeTest and ModeLive come from the contract.
 var reservedNames = []string{
-	"Client", "Event", "Page", "Error", "Decimal", "Money", "Mode", "Option",
+	"Client", "Event", "Page", "Error", "Decimal", "Option",
 	"Request", "IssueOptions", "RetryPolicy", "ConnectionError", "DecodeError",
 	"Date",
+}
+
+// facadeReplaced are the schemas the facade replaces with its own types: the
+// event envelope (Event), the list pages (Page[T]) and the logo upload body.
+// They and the types only they use get no alias in package eidos, and no
+// schema that keeps its alias may use them.
+var facadeReplaced = []string{
+	"EventList", "EventObject", "IssuerList", "LogoRequest", "ReceiptList", "WebhookDeliveryList",
 }
 
 // Input is what Generate reads: the contract, SOURCE.json and the generated gen.go.
@@ -62,11 +73,19 @@ func Generate(in Input) ([]byte, error) {
 	// The reachable set starts at the schema models and follows the type names
 	// their declarations mention.
 	exported := map[string]string{} // Go name -> comment
+	replaced := map[string]bool{}   // Go names of the facadeReplaced schemas
 	var queue []string
 	for _, schema := range schemas {
+		if err := checkSchemaName(schema); err != nil {
+			return nil, err
+		}
 		goName, err := goNameFor(schema, typeSpecs)
 		if err != nil {
 			return nil, err
+		}
+		if slices.Contains(facadeReplaced, schema) {
+			replaced[goName] = true
+			continue
 		}
 		exported[goName] = commentFor(goName, schema, spec.Components.Schemas[schema].Description)
 		queue = append(queue, goName)
@@ -75,6 +94,9 @@ func Generate(in Input) ([]byte, error) {
 		name := queue[0]
 		queue = queue[1:]
 		for _, dep := range mentioned(typeSpecs[name], typeSpecs) {
+			if replaced[dep] {
+				return nil, fmt.Errorf("%s usa %s, que la fachada reemplaza: no tendría nombre en eidos", name, dep)
+			}
 			if _, done := exported[dep]; !done {
 				exported[dep] = fmt.Sprintf("%s is a type the contract's schemas use.", dep)
 				queue = append(queue, dep)
@@ -101,10 +123,12 @@ func Generate(in Input) ([]byte, error) {
 	b.WriteString("import \"github.com/marrolabs/eidos-sdk/go/internal/gen\"\n\n")
 	b.WriteString("// ContractSHA256 is the SHA-256 of the contract (openapi/v1.json) this SDK was generated from.\n")
 	fmt.Fprintf(&b, "const ContractSHA256 = %q\n", src.Contract.SHA256)
+	b.WriteString("\n// facadeReplacedSchemas are the contract's schemas the facade replaces with its\n// own types (Event, Page[T]); they have no alias here.\n")
+	fmt.Fprintf(&b, "var facadeReplacedSchemas = []string{%s}\n", quoteAll(facadeReplaced))
 	for _, n := range names {
 		b.WriteString("\n")
 		for _, line := range strings.Split(exported[n], "\n") {
-			b.WriteString(strings.TrimRight("// "+line, " ") + "\n")
+			b.WriteString(strings.TrimRight("// "+commentText(line), " ") + "\n")
 		}
 		fmt.Fprintf(&b, "type %s = gen.%s\n", n, n)
 		cs := append([]string(nil), consts[n]...)

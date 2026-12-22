@@ -23,7 +23,7 @@ func issue(t *testing.T, c *Client, opts *IssueOptions) (key string, err error) 
 	}
 	body, merr := json.Marshal(fakeapi.InvoiceRequest())
 	require.NoError(t, merr)
-	params := &gen.IssueInvoiceParams{IdempotencyKey: key, Prefer: preferHeader(wait)}
+	params := &gen.IssueInvoiceParams{IdempotencyKey: &key, Prefer: preferHeader(wait)}
 	resp, err := c.gen.IssueInvoiceWithBody(withPolicy(context.Background(), callPolicy{class: classEmission, idempotencyKey: key, wait: wait}), params, "application/json", bytes.NewReader(body))
 	if err == nil {
 		_ = resp.Body.Close()

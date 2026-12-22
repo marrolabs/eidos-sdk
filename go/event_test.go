@@ -25,6 +25,11 @@ func TestParseEvent(t *testing.T) {
 			require.NoError(t, perr)
 			assert.True(t, want.Equal(ev.CreatedAt))
 			assert.Equal(t, eidos.Mode(m["mode"].(string)), ev.Mode)
+			wantMode := eidos.ModeTest
+			if m["mode"] == "live" {
+				wantMode = eidos.ModeLive
+			}
+			assert.True(t, ev.Mode == wantMode, "mode %v", m["mode"])
 			assert.JSONEq(t, string(rawJSON(t, m["data"])), string(ev.Data))
 		})
 	}
@@ -117,4 +122,11 @@ func TestNullDataIsMissingData(t *testing.T) {
 	ev := eidos.Event{ID: fakeapi.ID("evt"), Type: "receipt.authorized", Data: json.RawMessage(" null ")}
 	_, err := ev.Receipt()
 	assert.ErrorIs(t, err, eidos.ErrInvalidArgument)
+}
+
+func TestEventTypeConstantCompares(t *testing.T) {
+	ev, err := eidos.ParseEvent(rawJSON(t, fakeapi.Event("receipt.authorized")))
+	require.NoError(t, err)
+	assert.True(t, ev.Type == eidos.EventTypeReceiptAuthorized)
+	assert.False(t, ev.Type == eidos.EventTypeReceiptRejected)
 }

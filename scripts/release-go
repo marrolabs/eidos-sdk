@@ -14,10 +14,10 @@ Uso: scripts/release-go X.Y.Z [--dry-run]
 Comprueba que la rama sea main y esté al día con origin/main, el árbol limpio, la
 etiqueta libre, openapi/SOURCE.json con origen en vivo (https://), go/version.go
 con Version = "X.Y.Z" y go/CHANGELOG.md con la sección «## X.Y.Z» y el SHA-256 del
-contrato; corre scripts/check-contract y scripts/verify; pide escribir go/vX.Y.Z;
+contrato; sin ningún «TODO(» en esa sección; corre scripts/apicheck, scripts/check-contract y scripts/verify; pide escribir go/vX.Y.Z;
 corre gitleaks; crea la etiqueta anotada, la empuja y la pide al proxy de Go.
 Con --dry-run solo muestra las órdenes que correría y no crea nada.
-EIDOS_SDK_SKIP_VERIFY=1 salta check-contract y verify, y solo vale con --dry-run.
+EIDOS_SDK_SKIP_VERIFY=1 salta apicheck, check-contract y verify, y solo vale con --dry-run.
 USO
 }
 
@@ -76,7 +76,12 @@ section=$(awk -v v="$version" '$1=="##" && $2==v {f=1; next} $1=="##" {f=0} f' g
 grep -q -- "$sha" <<<"$section" \
   || die "la sección «## $version» de go/CHANGELOG.md no trae el SHA-256 del contrato ($sha)"
 
+if grep -q 'TODO(' <<<"$section"; then
+  die "la sección «## $version» de go/CHANGELOG.md aún tiene un TODO(...): resuélvalo antes de publicar"
+fi
+
 if [ -z "$skip" ]; then
+  "$ROOT/scripts/apicheck"
   "$ROOT/scripts/check-contract"
   "$ROOT/scripts/verify"
 fi
