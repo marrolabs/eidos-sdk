@@ -5,7 +5,11 @@ package eidos
 import "github.com/marrolabs/eidos-sdk/go/internal/gen"
 
 // ContractSHA256 is the SHA-256 of the contract (openapi/v1.json) this SDK was generated from.
-const ContractSHA256 = "f7e3836b259a1f68dde2b6f2a2dc6f4cdfa2f2215750043052650b92588e503e"
+const ContractSHA256 = "383a1a40b4df9c5f3cef707b3cff62425dd775a3ef69be8979e8164b70593c72"
+
+// facadeReplacedSchemas are the contract's schemas the facade replaces with its
+// own types (Event, Page[T]); they have no alias here.
+var facadeReplacedSchemas = []string{"EventList", "EventObject", "IssuerList", "LogoRequest", "ReceiptList", "WebhookDeliveryList"}
 
 // AdditionalField is the contract's AdditionalField schema.
 type AdditionalField = gen.AdditionalField
@@ -18,17 +22,6 @@ type AttentionBody = gen.AttentionBody
 
 // BuyerInput is the contract's BuyerInput schema.
 type BuyerInput = gen.BuyerInput
-
-// BuyerInputIDType is a type the contract's schemas use.
-type BuyerInputIDType = gen.BuyerInputIDType
-
-const (
-	BuyerInputIDTypeCedula        = gen.BuyerInputIDTypeCedula
-	BuyerInputIDTypeFinalConsumer = gen.BuyerInputIDTypeFinalConsumer
-	BuyerInputIDTypeForeign       = gen.BuyerInputIDTypeForeign
-	BuyerInputIDTypePassport      = gen.BuyerInputIDTypePassport
-	BuyerInputIDTypeRUC           = gen.BuyerInputIDTypeRUC
-)
 
 // CatalogEntry is the contract's CatalogEntry schema.
 type CatalogEntry = gen.CatalogEntry
@@ -61,14 +54,6 @@ const (
 // CertificateChangedEvent is the contract's CertificateChangedEvent schema.
 type CertificateChangedEvent = gen.CertificateChangedEvent
 
-// CertificateChangedEventMode is a type the contract's schemas use.
-type CertificateChangedEventMode = gen.CertificateChangedEventMode
-
-const (
-	CertificateChangedEventModeLive = gen.CertificateChangedEventModeLive
-	CertificateChangedEventModeTest = gen.CertificateChangedEventModeTest
-)
-
 // CertificateChangedEventType is a type the contract's schemas use.
 type CertificateChangedEventType = gen.CertificateChangedEventType
 
@@ -81,14 +66,6 @@ type CertificateEventData = gen.CertificateEventData
 
 // CertificateExpiringEvent is the contract's CertificateExpiringEvent schema.
 type CertificateExpiringEvent = gen.CertificateExpiringEvent
-
-// CertificateExpiringEventMode is a type the contract's schemas use.
-type CertificateExpiringEventMode = gen.CertificateExpiringEventMode
-
-const (
-	CertificateExpiringEventModeLive = gen.CertificateExpiringEventModeLive
-	CertificateExpiringEventModeTest = gen.CertificateExpiringEventModeTest
-)
 
 // CertificateExpiringEventType is a type the contract's schemas use.
 type CertificateExpiringEventType = gen.CertificateExpiringEventType
@@ -187,27 +164,11 @@ type EmailRequest = gen.EmailRequest
 // EmailTemplate is the contract's EmailTemplate schema.
 type EmailTemplate = gen.EmailTemplate
 
-// EmailTemplateMode is a type the contract's schemas use.
-type EmailTemplateMode = gen.EmailTemplateMode
-
-const (
-	EmailTemplateModeLive = gen.EmailTemplateModeLive
-	EmailTemplateModeTest = gen.EmailTemplateModeTest
-)
-
 // EmailTemplatePreview is the contract's EmailTemplatePreview schema.
 type EmailTemplatePreview = gen.EmailTemplatePreview
 
 // EmailTemplateRequest is the contract's EmailTemplateRequest schema.
 type EmailTemplateRequest = gen.EmailTemplateRequest
-
-// EmailTemplateScope is a type the contract's schemas use.
-type EmailTemplateScope = gen.EmailTemplateScope
-
-const (
-	EmailTemplateScopeAccount = gen.EmailTemplateScopeAccount
-	EmailTemplateScopeIssuer  = gen.EmailTemplateScopeIssuer
-)
 
 // EmissionPoint is the contract's EmissionPoint schema.
 type EmissionPoint = gen.EmissionPoint
@@ -221,46 +182,19 @@ type EmissionPointInput = gen.EmissionPointInput
 // EmissionPointUpdateRequest is the contract's EmissionPointUpdateRequest schema.
 type EmissionPointUpdateRequest = gen.EmissionPointUpdateRequest
 
+// Ambiente del SRI: pruebas o produccion.
+type Environment = gen.Environment
+
+const (
+	EnvironmentProduccion = gen.EnvironmentProduccion
+	EnvironmentPruebas    = gen.EnvironmentPruebas
+)
+
 // EventCertificate is the contract's EventCertificate schema.
 type EventCertificate = gen.EventCertificate
 
 // EventIssuer is the contract's EventIssuer schema.
 type EventIssuer = gen.EventIssuer
-
-// EventList is the contract's EventList schema.
-type EventList = gen.EventList
-
-// EventObject is the contract's EventObject schema.
-type EventObject = gen.EventObject
-
-// EventObjectMode is a type the contract's schemas use.
-type EventObjectMode = gen.EventObjectMode
-
-const (
-	EventObjectModeLive = gen.EventObjectModeLive
-	EventObjectModeTest = gen.EventObjectModeTest
-)
-
-// EventObjectType is a type the contract's schemas use.
-type EventObjectType = gen.EventObjectType
-
-const (
-	EventObjectTypeIssuerCertificateChanged  = gen.EventObjectTypeIssuerCertificateChanged
-	EventObjectTypeIssuerCertificateExpiring = gen.EventObjectTypeIssuerCertificateExpiring
-	EventObjectTypeIssuerProductionChanged   = gen.EventObjectTypeIssuerProductionChanged
-	EventObjectTypeLicenseExpired            = gen.EventObjectTypeLicenseExpired
-	EventObjectTypeLicenseExpiring           = gen.EventObjectTypeLicenseExpiring
-	EventObjectTypeLicenseGraceEnding        = gen.EventObjectTypeLicenseGraceEnding
-	EventObjectTypeLicenseGraceStarted       = gen.EventObjectTypeLicenseGraceStarted
-	EventObjectTypeLicenseQuotaThreshold     = gen.EventObjectTypeLicenseQuotaThreshold
-	EventObjectTypeLicenseRenewed            = gen.EventObjectTypeLicenseRenewed
-	EventObjectTypeReceiptAuthorized         = gen.EventObjectTypeReceiptAuthorized
-	EventObjectTypeReceiptDelayed            = gen.EventObjectTypeReceiptDelayed
-	EventObjectTypeReceiptEmailFailed        = gen.EventObjectTypeReceiptEmailFailed
-	EventObjectTypeReceiptNeedsAttention     = gen.EventObjectTypeReceiptNeedsAttention
-	EventObjectTypeReceiptRejected           = gen.EventObjectTypeReceiptRejected
-	EventObjectTypeWebhookTest               = gen.EventObjectTypeWebhookTest
-)
 
 // ExportInput is the contract's ExportInput schema.
 type ExportInput = gen.ExportInput
@@ -295,17 +229,6 @@ type IVACodeEntry = gen.IVACodeEntry
 // IdentificationRequest is the contract's IdentificationRequest schema.
 type IdentificationRequest = gen.IdentificationRequest
 
-// IdentificationRequestIDType is a type the contract's schemas use.
-type IdentificationRequestIDType = gen.IdentificationRequestIDType
-
-const (
-	IdentificationRequestIDTypeCedula        = gen.IdentificationRequestIDTypeCedula
-	IdentificationRequestIDTypeFinalConsumer = gen.IdentificationRequestIDTypeFinalConsumer
-	IdentificationRequestIDTypeForeign       = gen.IdentificationRequestIDTypeForeign
-	IdentificationRequestIDTypePassport      = gen.IdentificationRequestIDTypePassport
-	IdentificationRequestIDTypeRUC           = gen.IdentificationRequestIDTypeRUC
-)
-
 // IdentificationResult is the contract's IdentificationResult schema.
 type IdentificationResult = gen.IdentificationResult
 
@@ -317,6 +240,17 @@ const (
 	IdentificationResultCodePartyFinalConsumerID = gen.IdentificationResultCodePartyFinalConsumerID
 	IdentificationResultCodePartyPassportInvalid = gen.IdentificationResultCodePartyPassportInvalid
 	IdentificationResultCodePartyRUCInvalid      = gen.IdentificationResultCodePartyRUCInvalid
+)
+
+// Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+type IdentificationType = gen.IdentificationType
+
+const (
+	IdentificationTypeCedula        = gen.IdentificationTypeCedula
+	IdentificationTypeFinalConsumer = gen.IdentificationTypeFinalConsumer
+	IdentificationTypeForeign       = gen.IdentificationTypeForeign
+	IdentificationTypePassport      = gen.IdentificationTypePassport
+	IdentificationTypeRUC           = gen.IdentificationTypeRUC
 )
 
 // InvoiceRequest is the contract's InvoiceRequest schema.
@@ -331,22 +265,11 @@ type IssuerCertificate = gen.IssuerCertificate
 // IssuerCreateRequest is the contract's IssuerCreateRequest schema.
 type IssuerCreateRequest = gen.IssuerCreateRequest
 
-// IssuerList is the contract's IssuerList schema.
-type IssuerList = gen.IssuerList
-
 // IssuerProductionChangedData is the contract's IssuerProductionChangedData schema.
 type IssuerProductionChangedData = gen.IssuerProductionChangedData
 
 // IssuerProductionChangedEvent is the contract's IssuerProductionChangedEvent schema.
 type IssuerProductionChangedEvent = gen.IssuerProductionChangedEvent
-
-// IssuerProductionChangedEventMode is a type the contract's schemas use.
-type IssuerProductionChangedEventMode = gen.IssuerProductionChangedEventMode
-
-const (
-	IssuerProductionChangedEventModeLive = gen.IssuerProductionChangedEventModeLive
-	IssuerProductionChangedEventModeTest = gen.IssuerProductionChangedEventModeTest
-)
 
 // IssuerProductionChangedEventType is a type the contract's schemas use.
 type IssuerProductionChangedEventType = gen.IssuerProductionChangedEventType
@@ -355,12 +278,12 @@ const (
 	IssuerProductionChangedEventTypeIssuerProductionChanged = gen.IssuerProductionChangedEventTypeIssuerProductionChanged
 )
 
-// IssuerRimpe is a type the contract's schemas use.
-type IssuerRimpe = gen.IssuerRimpe
+// IssuerRIMPE is a type the contract's schemas use.
+type IssuerRIMPE = gen.IssuerRIMPE
 
 const (
-	IssuerRimpeEmprendedor    = gen.IssuerRimpeEmprendedor
-	IssuerRimpeNegocioPopular = gen.IssuerRimpeNegocioPopular
+	IssuerRIMPEEmprendedor    = gen.IssuerRIMPEEmprendedor
+	IssuerRIMPENegocioPopular = gen.IssuerRIMPENegocioPopular
 )
 
 // IssuerSMTPSource is a type the contract's schemas use.
@@ -384,14 +307,6 @@ type ItemInput = gen.ItemInput
 // ItemOtherTaxInput is the contract's ItemOtherTaxInput schema.
 type ItemOtherTaxInput = gen.ItemOtherTaxInput
 
-// ItemOtherTaxInputTax is a type the contract's schemas use.
-type ItemOtherTaxInputTax = gen.ItemOtherTaxInputTax
-
-const (
-	ItemOtherTaxInputTaxIce    = gen.ItemOtherTaxInputTaxIce
-	ItemOtherTaxInputTaxIrbpnr = gen.ItemOtherTaxInputTaxIrbpnr
-)
-
 // LastIssuedNumbers is the contract's LastIssuedNumbers schema.
 type LastIssuedNumbers = gen.LastIssuedNumbers
 
@@ -413,14 +328,6 @@ const (
 // LicenseExpiringEvent is the contract's LicenseExpiringEvent schema.
 type LicenseExpiringEvent = gen.LicenseExpiringEvent
 
-// LicenseExpiringEventMode is a type the contract's schemas use.
-type LicenseExpiringEventMode = gen.LicenseExpiringEventMode
-
-const (
-	LicenseExpiringEventModeLive = gen.LicenseExpiringEventModeLive
-	LicenseExpiringEventModeTest = gen.LicenseExpiringEventModeTest
-)
-
 // LicenseExpiringEventType is a type the contract's schemas use.
 type LicenseExpiringEventType = gen.LicenseExpiringEventType
 
@@ -433,14 +340,6 @@ type LicenseGraceData = gen.LicenseGraceData
 
 // LicenseGraceEvent is the contract's LicenseGraceEvent schema.
 type LicenseGraceEvent = gen.LicenseGraceEvent
-
-// LicenseGraceEventMode is a type the contract's schemas use.
-type LicenseGraceEventMode = gen.LicenseGraceEventMode
-
-const (
-	LicenseGraceEventModeLive = gen.LicenseGraceEventModeLive
-	LicenseGraceEventModeTest = gen.LicenseGraceEventModeTest
-)
 
 // LicenseGraceEventType is a type the contract's schemas use.
 type LicenseGraceEventType = gen.LicenseGraceEventType
@@ -467,14 +366,6 @@ const (
 // LicenseQuotaEvent is the contract's LicenseQuotaEvent schema.
 type LicenseQuotaEvent = gen.LicenseQuotaEvent
 
-// LicenseQuotaEventMode is a type the contract's schemas use.
-type LicenseQuotaEventMode = gen.LicenseQuotaEventMode
-
-const (
-	LicenseQuotaEventModeLive = gen.LicenseQuotaEventModeLive
-	LicenseQuotaEventModeTest = gen.LicenseQuotaEventModeTest
-)
-
 // LicenseQuotaEventType is a type the contract's schemas use.
 type LicenseQuotaEventType = gen.LicenseQuotaEventType
 
@@ -490,14 +381,6 @@ type LicenseStateData = gen.LicenseStateData
 
 // LicenseStateEvent is the contract's LicenseStateEvent schema.
 type LicenseStateEvent = gen.LicenseStateEvent
-
-// LicenseStateEventMode is a type the contract's schemas use.
-type LicenseStateEventMode = gen.LicenseStateEventMode
-
-const (
-	LicenseStateEventModeLive = gen.LicenseStateEventModeLive
-	LicenseStateEventModeTest = gen.LicenseStateEventModeTest
-)
 
 // LicenseStateEventType is a type the contract's schemas use.
 type LicenseStateEventType = gen.LicenseStateEventType
@@ -532,8 +415,13 @@ const (
 // LicenseUsage is the contract's LicenseUsage schema.
 type LicenseUsage = gen.LicenseUsage
 
-// LogoRequest is the contract's LogoRequest schema.
-type LogoRequest = gen.LogoRequest
+// Modo: test (pruebas) o live (producción).
+type Mode = gen.Mode
+
+const (
+	ModeLive = gen.ModeLive
+	ModeTest = gen.ModeTest
+)
 
 // ModifiedDocument is the contract's ModifiedDocument schema.
 type ModifiedDocument = gen.ModifiedDocument
@@ -544,16 +432,16 @@ type ModifiedDocumentInput = gen.ModifiedDocumentInput
 // NextNumbers is the contract's NextNumbers schema.
 type NextNumbers = gen.NextNumbers
 
-// OtherTaxTotal is the contract's OtherTaxTotal schema.
-type OtherTaxTotal = gen.OtherTaxTotal
-
-// OtherTaxTotalTax is a type the contract's schemas use.
-type OtherTaxTotalTax = gen.OtherTaxTotalTax
+// Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+type OtherTaxKind = gen.OtherTaxKind
 
 const (
-	OtherTaxTotalTaxIce    = gen.OtherTaxTotalTaxIce
-	OtherTaxTotalTaxIrbpnr = gen.OtherTaxTotalTaxIrbpnr
+	OtherTaxKindICE    = gen.OtherTaxKindICE
+	OtherTaxKindIRBPNR = gen.OtherTaxKindIRBPNR
 )
+
+// OtherTaxTotal is the contract's OtherTaxTotal schema.
+type OtherTaxTotal = gen.OtherTaxTotal
 
 // Party is the contract's Party schema.
 type Party = gen.Party
@@ -604,27 +492,11 @@ type ReceiptEmailFailedData = gen.ReceiptEmailFailedData
 // ReceiptEmailFailedEvent is the contract's ReceiptEmailFailedEvent schema.
 type ReceiptEmailFailedEvent = gen.ReceiptEmailFailedEvent
 
-// ReceiptEmailFailedEventMode is a type the contract's schemas use.
-type ReceiptEmailFailedEventMode = gen.ReceiptEmailFailedEventMode
-
-const (
-	ReceiptEmailFailedEventModeLive = gen.ReceiptEmailFailedEventModeLive
-	ReceiptEmailFailedEventModeTest = gen.ReceiptEmailFailedEventModeTest
-)
-
 // ReceiptEmailFailedEventType is a type the contract's schemas use.
 type ReceiptEmailFailedEventType = gen.ReceiptEmailFailedEventType
 
 const (
 	ReceiptEmailFailedEventTypeReceiptEmailFailed = gen.ReceiptEmailFailedEventTypeReceiptEmailFailed
-)
-
-// ReceiptEnvironment is a type the contract's schemas use.
-type ReceiptEnvironment = gen.ReceiptEnvironment
-
-const (
-	ReceiptEnvironmentProduccion = gen.ReceiptEnvironmentProduccion
-	ReceiptEnvironmentPruebas    = gen.ReceiptEnvironmentPruebas
 )
 
 // ReceiptEvent is the contract's ReceiptEvent schema.
@@ -636,37 +508,10 @@ type ReceiptEventList = gen.ReceiptEventList
 // ReceiptLinks is the contract's ReceiptLinks schema.
 type ReceiptLinks = gen.ReceiptLinks
 
-// ReceiptList is the contract's ReceiptList schema.
-type ReceiptList = gen.ReceiptList
-
-// ReceiptMode is a type the contract's schemas use.
-type ReceiptMode = gen.ReceiptMode
-
-const (
-	ReceiptModeLive = gen.ReceiptModeLive
-	ReceiptModeTest = gen.ReceiptModeTest
-)
-
 // ReceiptPreview is the contract's ReceiptPreview schema.
 type ReceiptPreview = gen.ReceiptPreview
 
-// ReceiptPreviewEnvironment is a type the contract's schemas use.
-type ReceiptPreviewEnvironment = gen.ReceiptPreviewEnvironment
-
-const (
-	ReceiptPreviewEnvironmentProduccion = gen.ReceiptPreviewEnvironmentProduccion
-	ReceiptPreviewEnvironmentPruebas    = gen.ReceiptPreviewEnvironmentPruebas
-)
-
-// ReceiptPreviewMode is a type the contract's schemas use.
-type ReceiptPreviewMode = gen.ReceiptPreviewMode
-
-const (
-	ReceiptPreviewModeLive = gen.ReceiptPreviewModeLive
-	ReceiptPreviewModeTest = gen.ReceiptPreviewModeTest
-)
-
-// ReceiptStatus is a type the contract's schemas use.
+// Estado del comprobante. pending: aceptado, en cola para armarse y enviarse al SRI; sent: el SRI lo recibió y aún no responde; authorized: el SRI lo autorizó (final); rejected: el SRI lo rechazó (final; vea sri_messages y reissue).
 type ReceiptStatus = gen.ReceiptStatus
 
 const (
@@ -679,14 +524,6 @@ const (
 // ReceiptStatusEvent is the contract's ReceiptStatusEvent schema.
 type ReceiptStatusEvent = gen.ReceiptStatusEvent
 
-// ReceiptStatusEventMode is a type the contract's schemas use.
-type ReceiptStatusEventMode = gen.ReceiptStatusEventMode
-
-const (
-	ReceiptStatusEventModeLive = gen.ReceiptStatusEventModeLive
-	ReceiptStatusEventModeTest = gen.ReceiptStatusEventModeTest
-)
-
 // ReceiptStatusEventType is a type the contract's schemas use.
 type ReceiptStatusEventType = gen.ReceiptStatusEventType
 
@@ -695,6 +532,18 @@ const (
 	ReceiptStatusEventTypeReceiptDelayed        = gen.ReceiptStatusEventTypeReceiptDelayed
 	ReceiptStatusEventTypeReceiptNeedsAttention = gen.ReceiptStatusEventTypeReceiptNeedsAttention
 	ReceiptStatusEventTypeReceiptRejected       = gen.ReceiptStatusEventTypeReceiptRejected
+)
+
+// Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
+type ReceiptType = gen.ReceiptType
+
+const (
+	ReceiptTypeCreditNote         = gen.ReceiptTypeCreditNote
+	ReceiptTypeDebitNote          = gen.ReceiptTypeDebitNote
+	ReceiptTypeDeliveryGuide      = gen.ReceiptTypeDeliveryGuide
+	ReceiptTypeInvoice            = gen.ReceiptTypeInvoice
+	ReceiptTypePurchaseSettlement = gen.ReceiptTypePurchaseSettlement
+	ReceiptTypeWithholding        = gen.ReceiptTypeWithholding
 )
 
 // ReimbursementInput is the contract's ReimbursementInput schema.
@@ -737,35 +586,19 @@ const (
 // RentaCodeEntry is the contract's RentaCodeEntry schema.
 type RentaCodeEntry = gen.RentaCodeEntry
 
+// Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+type SMTPAuth = gen.SMTPAuth
+
+const (
+	SMTPAuthOAuth2   = gen.SMTPAuthOAuth2
+	SMTPAuthPassword = gen.SMTPAuthPassword
+)
+
 // SMTPSettings is the contract's SMTPSettings schema.
 type SMTPSettings = gen.SMTPSettings
 
-// SMTPSettingsAuth is a type the contract's schemas use.
-type SMTPSettingsAuth = gen.SMTPSettingsAuth
-
-const (
-	SMTPSettingsAuthOauth2   = gen.SMTPSettingsAuthOauth2
-	SMTPSettingsAuthPassword = gen.SMTPSettingsAuthPassword
-)
-
-// SMTPSettingsMode is a type the contract's schemas use.
-type SMTPSettingsMode = gen.SMTPSettingsMode
-
-const (
-	SMTPSettingsModeLive = gen.SMTPSettingsModeLive
-	SMTPSettingsModeTest = gen.SMTPSettingsModeTest
-)
-
 // SMTPSettingsRequest is the contract's SMTPSettingsRequest schema.
 type SMTPSettingsRequest = gen.SMTPSettingsRequest
-
-// SMTPSettingsRequestAuth is a type the contract's schemas use.
-type SMTPSettingsRequestAuth = gen.SMTPSettingsRequestAuth
-
-const (
-	SMTPSettingsRequestAuthOauth2   = gen.SMTPSettingsRequestAuthOauth2
-	SMTPSettingsRequestAuthPassword = gen.SMTPSettingsRequestAuthPassword
-)
 
 // SMTPSettingsRequestProvider is a type the contract's schemas use.
 type SMTPSettingsRequestProvider = gen.SMTPSettingsRequestProvider
@@ -773,14 +606,6 @@ type SMTPSettingsRequestProvider = gen.SMTPSettingsRequestProvider
 const (
 	SMTPSettingsRequestProviderGoogle    = gen.SMTPSettingsRequestProviderGoogle
 	SMTPSettingsRequestProviderMicrosoft = gen.SMTPSettingsRequestProviderMicrosoft
-)
-
-// SMTPSettingsScope is a type the contract's schemas use.
-type SMTPSettingsScope = gen.SMTPSettingsScope
-
-const (
-	SMTPSettingsScopeAccount = gen.SMTPSettingsScopeAccount
-	SMTPSettingsScopeIssuer  = gen.SMTPSettingsScopeIssuer
 )
 
 // SMTPSettingsSecurity is a type the contract's schemas use.
@@ -832,36 +657,27 @@ const (
 // SRIMessage is the contract's SriMessage schema.
 type SRIMessage = gen.SRIMessage
 
+// Estado de un servicio del SRI: operational, degraded o down.
+type SRIServiceState = gen.SRIServiceState
+
+const (
+	SRIServiceStateDegraded    = gen.SRIServiceStateDegraded
+	SRIServiceStateDown        = gen.SRIServiceStateDown
+	SRIServiceStateOperational = gen.SRIServiceStateOperational
+)
+
 // SRIServiceStates is the contract's SriServiceStates schema.
 type SRIServiceStates = gen.SRIServiceStates
-
-// SRIServiceStatesAuthorization is a type the contract's schemas use.
-type SRIServiceStatesAuthorization = gen.SRIServiceStatesAuthorization
-
-const (
-	SRIServiceStatesAuthorizationDegraded    = gen.SRIServiceStatesAuthorizationDegraded
-	SRIServiceStatesAuthorizationDown        = gen.SRIServiceStatesAuthorizationDown
-	SRIServiceStatesAuthorizationOperational = gen.SRIServiceStatesAuthorizationOperational
-)
-
-// SRIServiceStatesReception is a type the contract's schemas use.
-type SRIServiceStatesReception = gen.SRIServiceStatesReception
-
-const (
-	SRIServiceStatesReceptionDegraded    = gen.SRIServiceStatesReceptionDegraded
-	SRIServiceStatesReceptionDown        = gen.SRIServiceStatesReceptionDown
-	SRIServiceStatesReceptionOperational = gen.SRIServiceStatesReceptionOperational
-)
 
 // ServiceStatus is the contract's ServiceStatus schema.
 type ServiceStatus = gen.ServiceStatus
 
-// ServiceStatusEnvironment is a type the contract's schemas use.
-type ServiceStatusEnvironment = gen.ServiceStatusEnvironment
+// Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+type SettingsScope = gen.SettingsScope
 
 const (
-	ServiceStatusEnvironmentProduccion = gen.ServiceStatusEnvironmentProduccion
-	ServiceStatusEnvironmentPruebas    = gen.ServiceStatusEnvironmentPruebas
+	SettingsScopeAccount = gen.SettingsScopeAccount
+	SettingsScopeIssuer  = gen.SettingsScopeIssuer
 )
 
 // SettlementItemInput is the contract's SettlementItemInput schema.
@@ -870,28 +686,18 @@ type SettlementItemInput = gen.SettlementItemInput
 // SettlementSupplierInput is the contract's SettlementSupplierInput schema.
 type SettlementSupplierInput = gen.SettlementSupplierInput
 
-// SettlementSupplierInputIDType is a type the contract's schemas use.
-type SettlementSupplierInputIDType = gen.SettlementSupplierInputIDType
+// Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+type SupplierIdentificationType = gen.SupplierIdentificationType
 
 const (
-	SettlementSupplierInputIDTypeCedula        = gen.SettlementSupplierInputIDTypeCedula
-	SettlementSupplierInputIDTypeFinalConsumer = gen.SettlementSupplierInputIDTypeFinalConsumer
-	SettlementSupplierInputIDTypePassport      = gen.SettlementSupplierInputIDTypePassport
-	SettlementSupplierInputIDTypeRUC           = gen.SettlementSupplierInputIDTypeRUC
+	SupplierIdentificationTypeCedula        = gen.SupplierIdentificationTypeCedula
+	SupplierIdentificationTypeFinalConsumer = gen.SupplierIdentificationTypeFinalConsumer
+	SupplierIdentificationTypePassport      = gen.SupplierIdentificationTypePassport
+	SupplierIdentificationTypeRUC           = gen.SupplierIdentificationTypeRUC
 )
 
 // SupplierInput is the contract's SupplierInput schema.
 type SupplierInput = gen.SupplierInput
-
-// SupplierInputIDType is a type the contract's schemas use.
-type SupplierInputIDType = gen.SupplierInputIDType
-
-const (
-	SupplierInputIDTypeCedula        = gen.SupplierInputIDTypeCedula
-	SupplierInputIDTypeFinalConsumer = gen.SupplierInputIDTypeFinalConsumer
-	SupplierInputIDTypePassport      = gen.SupplierInputIDTypePassport
-	SupplierInputIDTypeRUC           = gen.SupplierInputIDTypeRUC
-)
 
 // SupportBody is the contract's SupportBody schema.
 type SupportBody = gen.SupportBody
@@ -925,25 +731,16 @@ const (
 // SupportTaxBody is the contract's SupportTaxBody schema.
 type SupportTaxBody = gen.SupportTaxBody
 
-// SupportTaxBodyTax is a type the contract's schemas use.
-type SupportTaxBodyTax = gen.SupportTaxBodyTax
-
-const (
-	SupportTaxBodyTaxIVA    = gen.SupportTaxBodyTaxIVA
-	SupportTaxBodyTaxIce    = gen.SupportTaxBodyTaxIce
-	SupportTaxBodyTaxIrbpnr = gen.SupportTaxBodyTaxIrbpnr
-)
-
 // SupportTaxInput is the contract's SupportTaxInput schema.
 type SupportTaxInput = gen.SupportTaxInput
 
-// SupportTaxInputTax is a type the contract's schemas use.
-type SupportTaxInputTax = gen.SupportTaxInputTax
+// Impuesto de un documento de sustento: iva, ice o irbpnr.
+type SupportTaxKind = gen.SupportTaxKind
 
 const (
-	SupportTaxInputTaxIVA    = gen.SupportTaxInputTaxIVA
-	SupportTaxInputTaxIce    = gen.SupportTaxInputTaxIce
-	SupportTaxInputTaxIrbpnr = gen.SupportTaxInputTaxIrbpnr
+	SupportTaxKindICE    = gen.SupportTaxKindICE
+	SupportTaxKindIRBPNR = gen.SupportTaxKindIRBPNR
+	SupportTaxKindIVA    = gen.SupportTaxKindIVA
 )
 
 // TaxRate is the contract's TaxRate schema.
@@ -958,28 +755,8 @@ type Totals = gen.Totals
 // Usage is the contract's Usage schema.
 type Usage = gen.Usage
 
-// UsageEnvironment is a type the contract's schemas use.
-type UsageEnvironment = gen.UsageEnvironment
-
-const (
-	UsageEnvironmentProduccion = gen.UsageEnvironmentProduccion
-	UsageEnvironmentPruebas    = gen.UsageEnvironmentPruebas
-)
-
 // UsageRow is the contract's UsageRow schema.
 type UsageRow = gen.UsageRow
-
-// UsageRowType is a type the contract's schemas use.
-type UsageRowType = gen.UsageRowType
-
-const (
-	UsageRowTypeCreditNote         = gen.UsageRowTypeCreditNote
-	UsageRowTypeDebitNote          = gen.UsageRowTypeDebitNote
-	UsageRowTypeDeliveryGuide      = gen.UsageRowTypeDeliveryGuide
-	UsageRowTypeInvoice            = gen.UsageRowTypeInvoice
-	UsageRowTypePurchaseSettlement = gen.UsageRowTypePurchaseSettlement
-	UsageRowTypeWithholding        = gen.UsageRowTypeWithholding
-)
 
 // VATTotal is the contract's VATTotal schema.
 type VATTotal = gen.VATTotal
@@ -1003,9 +780,6 @@ type WebhookAttempt = gen.WebhookAttempt
 // WebhookDelivery is the contract's WebhookDelivery schema.
 type WebhookDelivery = gen.WebhookDelivery
 
-// WebhookDeliveryList is the contract's WebhookDeliveryList schema.
-type WebhookDeliveryList = gen.WebhookDeliveryList
-
 // WebhookDeliveryStatus is a type the contract's schemas use.
 type WebhookDeliveryStatus = gen.WebhookDeliveryStatus
 
@@ -1022,38 +796,14 @@ type WebhookEndpoint = gen.WebhookEndpoint
 // WebhookEndpointCreated is the contract's WebhookEndpointCreated schema.
 type WebhookEndpointCreated = gen.WebhookEndpointCreated
 
-// WebhookEndpointCreatedMode is a type the contract's schemas use.
-type WebhookEndpointCreatedMode = gen.WebhookEndpointCreatedMode
-
-const (
-	WebhookEndpointCreatedModeLive = gen.WebhookEndpointCreatedModeLive
-	WebhookEndpointCreatedModeTest = gen.WebhookEndpointCreatedModeTest
-)
-
 // WebhookEndpointList is the contract's WebhookEndpointList schema.
 type WebhookEndpointList = gen.WebhookEndpointList
-
-// WebhookEndpointMode is a type the contract's schemas use.
-type WebhookEndpointMode = gen.WebhookEndpointMode
-
-const (
-	WebhookEndpointModeLive = gen.WebhookEndpointModeLive
-	WebhookEndpointModeTest = gen.WebhookEndpointModeTest
-)
 
 // WebhookTestData is the contract's WebhookTestData schema.
 type WebhookTestData = gen.WebhookTestData
 
 // WebhookTestEvent is the contract's WebhookTestEvent schema.
 type WebhookTestEvent = gen.WebhookTestEvent
-
-// WebhookTestEventMode is a type the contract's schemas use.
-type WebhookTestEventMode = gen.WebhookTestEventMode
-
-const (
-	WebhookTestEventModeLive = gen.WebhookTestEventModeLive
-	WebhookTestEventModeTest = gen.WebhookTestEventModeTest
-)
 
 // WebhookTestEventType is a type the contract's schemas use.
 type WebhookTestEventType = gen.WebhookTestEventType

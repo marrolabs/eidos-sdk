@@ -13,9 +13,13 @@ import (
 	"log/slog"
 	"mime"
 	"mime/multipart"
+	"net"
 	"net/http"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
+	"unicode"
 
 	eidos "github.com/marrolabs/eidos-sdk/go"
 	"github.com/marrolabs/eidos-sdk/go/internal/fakeapi"
@@ -404,4 +408,210 @@ func TestUploadScrubsAPhraseOnlyAsAWholeValue(t *testing.T) {
 	raw, _ = e.Member("dentro")
 	assert.JSONEq(t, `"xabcx"`, string(raw), "a substring stays")
 	assert.Equal(t, "validation_failed", e.Code)
+}
+
+// echoingTransport fails like a wrapper that puts the request URL in its error.
+type echoingTransport struct{ cause error }
+
+func (e echoingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return nil, fmt.Errorf("upstream %s: %w", r.URL, e.cause)
+}
+
+func TestUploadScrubsAConnectionErrorThatEchoesTheLink(t *testing.T) {
+	s := fakeapi.New(t)
+	k := newUploadKit(t, s)
+	for name, cause := range map[string]error{"eof": io.ErrUnexpectedEOF, "canceled": context.Canceled, "deadline": context.DeadlineExceeded} {
+		c, err := eidos.NewClient(eidos.WithAPIKey("eid_"+"test_"+strings.Repeat("0", 43)), eidos.WithBaseURL(s.URL()),
+			eidos.WithHTTPClient(&http.Client{Transport: echoingTransport{cause}}), eidos.WithRetryPolicy(eidos.RetryPolicy{}))
+		require.NoError(t, err)
+		_, err = c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+		assertNoLeak(t, k, err, name)
+		var ce *eidos.ConnectionError
+		require.ErrorAs(t, err, &ce, name)
+		assert.ErrorIs(t, err, cause, "the cause stays reachable: "+name)
+		assert.Contains(t, err.Error(), "[enlace de subida]", name)
+		assert.NotContains(t, fmt.Sprintf("%#v %+v", ce, ce), k.id, name)
+	}
+}
+
+func TestUploadScrubsTheRequestIDOfADecodeError(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	s.Respond("upload-certificate", fakeapi.Raw(200, "application/json", []byte("no es json"), http.Header{"Eidos-Request-Id": {"req_" + k.id}}))
+	_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+	var de *eidos.DecodeError
+	require.ErrorAs(t, err, &de)
+	assertNoLeak(t, k, err, "decode error")
+}
+
+func TestUploadScrubsCodeAndMemberKeysBySubstring(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	part := k.phrase[:4]
+	s.Respond("upload-certificate", fakeapi.Raw(422, "application/problem+json",
+		problemBody(t, 422, "validation_failed", map[string]any{"code": "x_" + k.id + "_y", "campo_" + k.id: "v", part + "_extra": "se queda"}), http.Header{}))
+	_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+	assertNoLeak(t, k, err, "code and keys")
+	var e *eidos.Error
+	require.ErrorAs(t, err, &e)
+	assert.Contains(t, e.Code, "[enlace de subida]")
+	_, ok := e.Member(part + "_extra")
+	assert.True(t, ok, "never scrubbed by phrase substring")
+}
+
+func TestUploadErrorChainNeverShowsTheLink(t *testing.T) {
+	s := fakeapi.New(t)
+	k := newUploadKit(t, s)
+	for name, cause := range map[string]error{"eof": io.ErrUnexpectedEOF, "canceled": context.Canceled, "deadline": context.DeadlineExceeded} {
+		c, err := eidos.NewClient(eidos.WithAPIKey("eid_"+"test_"+strings.Repeat("0", 43)), eidos.WithBaseURL(s.URL()),
+			eidos.WithHTTPClient(&http.Client{Transport: echoingTransport{cause}}), eidos.WithRetryPolicy(eidos.RetryPolicy{}))
+		require.NoError(t, err)
+		_, err = c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+		var ce *eidos.ConnectionError
+		require.ErrorAs(t, err, &ce, name)
+		for level, e := 0, ce.Err; e != nil; level, e = level+1, errors.Unwrap(e) {
+			for _, form := range []string{e.Error(), fmt.Sprintf("%v %+v %#v %s", e, e, e, e)} {
+				assert.NotContains(t, form, k.id, "%s level %d", name, level)
+				assert.NotContains(t, form, k.link, "%s level %d", name, level)
+			}
+		}
+		assert.ErrorIs(t, err, cause, name)
+	}
+}
+
+// reachableStrings collects every string reachable from v, unexported fields included,
+// as a reflection dumper (spew, go-cmp) would see them.
+func reachableStrings(v reflect.Value, seen map[uintptr]bool, out *[]string) {
+	switch v.Kind() {
+	case reflect.String:
+		*out = append(*out, v.String())
+	case reflect.Interface:
+		if !v.IsNil() {
+			reachableStrings(v.Elem(), seen, out)
+		}
+	case reflect.Pointer:
+		if v.IsNil() || seen[v.Pointer()] {
+			return
+		}
+		seen[v.Pointer()] = true
+		reachableStrings(v.Elem(), seen, out)
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			reachableStrings(v.Field(i), seen, out)
+		}
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			reachableStrings(v.Index(i), seen, out)
+		}
+	case reflect.Map:
+		for _, k := range v.MapKeys() {
+			reachableStrings(k, seen, out)
+			reachableStrings(v.MapIndex(k), seen, out)
+		}
+	}
+}
+
+func TestUploadConnectionErrorHoldsNoLinkInAnyField(t *testing.T) {
+	s := fakeapi.New(t)
+	k := newUploadKit(t, s)
+	for name, cause := range map[string]error{"eof": io.ErrUnexpectedEOF, "canceled": context.Canceled, "deadline": context.DeadlineExceeded} {
+		c, err := eidos.NewClient(eidos.WithAPIKey("eid_"+"test_"+strings.Repeat("0", 43)), eidos.WithBaseURL(s.URL()),
+			eidos.WithHTTPClient(&http.Client{Transport: echoingTransport{cause}}), eidos.WithRetryPolicy(eidos.RetryPolicy{}))
+		require.NoError(t, err)
+		_, err = c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+		var all []string
+		reachableStrings(reflect.ValueOf(err), map[uintptr]bool{}, &all)
+		require.NotEmpty(t, all, name)
+		for _, str := range all {
+			assert.NotContains(t, str, k.id, name)
+		}
+		assert.ErrorIs(t, err, cause, name)
+		for _, other := range []error{io.EOF, net.ErrClosed, os.ErrDeadlineExceeded} {
+			assert.Equal(t, errors.Is(cause, other), errors.Is(err, other), name)
+		}
+	}
+}
+
+func TestUploadRejectsALinkWithControlCharacters(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	for name, link := range map[string]string{
+		"SUB inside":  k.link[:len(k.link)-10] + "\x1a" + k.link[len(k.link)-10:],
+		"NUL inside":  k.link[:len(k.link)-10] + "\x00" + k.link[len(k.link)-10:],
+		"zero width":  k.link[:len(k.link)-10] + "\u200b" + k.link[len(k.link)-10:],
+		"CR at end":   k.link + "\r",
+		"SUB for one": k.link[:len(k.link)-1] + "\x1a",
+	} {
+		_, err := c.Issuers.UploadCertificate(context.Background(), link, k.p12, k.phrase)
+		require.ErrorIs(t, err, eidos.ErrInvalidArgument, name)
+		assertNoLeak(t, k, err, name)
+	}
+	assert.Empty(t, s.Operations(), "the fake received nothing")
+}
+
+// A server text that carries the token split by an invisible character must not
+// show the token once Error() drops that character.
+func TestUploadScrubsATokenSplitByControlCharacters(t *testing.T) {
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	k := newUploadKit(t, s)
+	split := k.id[:12] + "\x1a" + k.id[12:]
+	body := rawJSON(t, map[string]any{
+		"type": "https://api.eidos.marrolabs.com/errors/invalid_certificate", "title": "Titulo " + split, "status": 400,
+		"code": "invalid_certificate", "request_id": "req_" + split, "detail": split,
+	})
+	s.Respond("upload-certificate", fakeapi.Raw(400, "application/problem+json", body, http.Header{}))
+	_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+	require.Error(t, err)
+	assertNoLeak(t, k, err, "split token")
+	var e *eidos.Error
+	require.ErrorAs(t, err, &e)
+	assert.NotContains(t, e.Error(), k.id)
+	assert.NotContains(t, e.Title, k.id)
+	assert.NotContains(t, e.Detail, k.id)
+}
+
+func TestUploadScrubsAPhraseCarryingInvisibleCharacters(t *testing.T) {
+	for name, wrap := range map[string]func(string) string{
+		"trailing CR":  func(p string) string { return p + "\r" },
+		"leading ZWSP": func(p string) string { return "\u200b" + p },
+		"inside":       func(p string) string { return p[:3] + "\u202e" + p[3:] },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := fakeapi.New(t)
+			c := emissionClient(t, s)
+			k := newUploadKit(t, s)
+			v := wrap(k.phrase)
+			body := rawJSON(t, map[string]any{
+				"type": "https://api.eidos.marrolabs.com/errors/invalid_certificate", "title": v, "status": 400,
+				"code": "invalid_certificate", "detail": v, "miembro": v, "lista": []any{v},
+				"errors": []map[string]string{{"field": "x", "message": v}},
+			})
+			s.Respond("upload-certificate", fakeapi.Raw(400, "application/problem+json", body, http.Header{}))
+			_, err := c.Issuers.UploadCertificate(context.Background(), k.link, k.p12, k.phrase)
+			var e *eidos.Error
+			require.ErrorAs(t, err, &e)
+			bare := func(s string) string {
+				return strings.Map(func(r rune) rune {
+					if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
+						return -1
+					}
+					return r
+				}, s)
+			}
+			assert.NotContains(t, bare(e.Error()), k.phrase)
+			assert.NotContains(t, bare(e.Title), k.phrase)
+			assert.NotContains(t, bare(e.Detail), k.phrase)
+			for _, m := range []string{"miembro", "lista"} {
+				raw, _ := e.Member(m)
+				assert.NotContains(t, bare(string(raw)), k.phrase, m)
+			}
+			for _, fe := range e.Errors {
+				assert.NotContains(t, bare(fe.Message), k.phrase)
+			}
+		})
+	}
 }

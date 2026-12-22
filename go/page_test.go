@@ -39,7 +39,7 @@ func collect(seq func(func(item, error) bool)) (ids []string, errs []error) {
 func TestPaginateStopsWhenNoMore(t *testing.T) {
 	var cur []string
 	f := pages(map[string]*Page[item]{"": {Data: []item{{"a"}, {"b"}}}}, &cur)
-	ids, errs := collect(paginate(context.Background(), f, itemID))
+	ids, errs := collect(paginate(context.Background(), "", f, itemID))
 	assert.Equal(t, []string{"a", "b"}, ids)
 	assert.Empty(t, errs)
 	assert.Equal(t, []string{""}, cur)
@@ -52,7 +52,7 @@ func TestPaginateAdvancesWithTheLastID(t *testing.T) {
 		"b": {Data: []item{{"c"}, {"d"}}, HasMore: true},
 		"d": {Data: []item{{"e"}}},
 	}, &cur)
-	ids, errs := collect(paginate(context.Background(), f, itemID))
+	ids, errs := collect(paginate(context.Background(), "", f, itemID))
 	assert.Equal(t, []string{"a", "b", "c", "d", "e"}, ids)
 	assert.Empty(t, errs)
 	assert.Equal(t, []string{"", "b", "d"}, cur)
@@ -68,7 +68,7 @@ func TestPaginateStopsOnError(t *testing.T) {
 		}
 		return nil, boom
 	}
-	ids, errs := collect(paginate(context.Background(), f, itemID))
+	ids, errs := collect(paginate(context.Background(), "", f, itemID))
 	assert.Equal(t, []string{"a"}, ids)
 	require.Len(t, errs, 1)
 	assert.ErrorIs(t, errs[0], boom)
@@ -82,7 +82,7 @@ func TestPaginateStopsOnBreak(t *testing.T) {
 		"b": {Data: []item{{"c"}}},
 	}, &cur)
 	n := 0
-	for _, err := range paginate(context.Background(), f, itemID) {
+	for _, err := range paginate(context.Background(), "", f, itemID) {
 		require.NoError(t, err)
 		n++
 		break
@@ -95,14 +95,14 @@ func TestPaginateGuardsAgainstAStuckCursor(t *testing.T) {
 	var cur []string
 	stuck := &Page[item]{Data: []item{{"b"}}, HasMore: true}
 	f := pages(map[string]*Page[item]{"": {Data: []item{{"a"}, {"b"}}, HasMore: true}, "b": stuck}, &cur)
-	_, errs := collect(paginate(context.Background(), f, itemID))
+	_, errs := collect(paginate(context.Background(), "", f, itemID))
 	require.Len(t, errs, 1)
 	assert.Len(t, cur, 2)
 
 	// An empty page that claims more has no cursor to advance with.
 	cur = nil
 	f = pages(map[string]*Page[item]{"": {HasMore: true}}, &cur)
-	_, errs = collect(paginate(context.Background(), f, itemID))
+	_, errs = collect(paginate(context.Background(), "", f, itemID))
 	require.Len(t, errs, 1)
 	assert.Len(t, cur, 1)
 }

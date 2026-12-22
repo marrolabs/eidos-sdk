@@ -49,6 +49,9 @@ func parseEventPage(body []byte) (*Page[Event], error) {
 
 // Get returns one event.
 func (s *EventsService) Get(ctx context.Context, id string) (*Event, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	p := callPolicy{class: classRead}
 	resp, err := s.c.gen.GetEvent(withPolicy(ctx, p), id)
 	if err != nil {
@@ -71,8 +74,8 @@ func (s *EventsService) list(ctx context.Context, q *gen.ListEventsParams) (*Pag
 func (s *EventsService) List(ctx context.Context, p *EventListParams) (*Page[Event], error) {
 	q := &gen.ListEventsParams{}
 	if p != nil {
-		if p.Limit < 0 {
-			return nil, invalid("limit no puede ser negativo")
+		if err := checkLimit(p.Limit); err != nil {
+			return nil, err
 		}
 		q.Type = optString(p.Type)
 		q.StartingAfter = optString(p.StartingAfter)
@@ -101,8 +104,8 @@ func (s *EventsService) Iterate(ctx context.Context, after int64, p *EventIterat
 			fail(invalid("after no puede ser negativo"))
 			return
 		}
-		if params.Limit < 0 {
-			fail(invalid("limit no puede ser negativo"))
+		if err := checkLimit(params.Limit); err != nil {
+			fail(err)
 			return
 		}
 		limit := int64(defaultIterateLimit)

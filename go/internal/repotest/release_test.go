@@ -145,6 +145,11 @@ func TestReleaseGoRefuses(t *testing.T) {
 			commitAll(t, w, "cl")
 			git(t, w, "push", "-q", "origin", "main")
 		}, "SHA-256"},
+		{"changelog still has a TODO(coordinador)", nil, func(t *testing.T, w string) {
+			writeFile(t, filepath.Join(w, "go", "CHANGELOG.md"), append(changelog(releaseVer, releaseSHA), []byte("TODO(coordinador): reemplazar el SHA-256.\n")...))
+			commitAll(t, w, "cl")
+			git(t, w, "push", "-q", "origin", "main")
+		}, "TODO"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

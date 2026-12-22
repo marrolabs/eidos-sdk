@@ -215,6 +215,9 @@ func TestSyncOpenAPIRejectsBadPayloads(t *testing.T) {
 		{"not json", "contract-bad.json", "vectors.json"},
 		{"openapi 3.0", "contract-v30.json", "vectors.json"},
 		{"vectors v2", "contract-changed.json", "vectors-v2.json"},
+		{"hostile webhook name", "contract-badwebhook.json", "vectors.json"},
+		{"webhook name with a trailing newline", "contract-badwebhook-nl.json", "vectors.json"},
+		{"hostile schema name", "contract-badschema.json", "vectors.json"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := scratchRepo(t)

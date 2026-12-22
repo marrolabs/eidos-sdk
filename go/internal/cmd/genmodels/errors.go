@@ -10,11 +10,6 @@ import (
 	"strings"
 )
 
-// acronyms are the words of an error code that Go spells in capitals.
-var acronyms = map[string]string{
-	"api": "API", "id": "ID", "smtp": "SMTP", "sri": "SRI", "ruc": "RUC", "iva": "IVA", "url": "URL",
-}
-
 // handWritten are the identifiers errors.go defines by hand; a code must not collide with them.
 var handWritten = []string{"ErrInvalidArgument"}
 
@@ -107,5 +102,5 @@ func GenerateErrors(spec []byte) ([]byte, error) {
 }
 
 func oneLine(s string) string {
-	return strings.TrimRight(strings.Join(strings.Fields(s), " "), ".")
+	return strings.TrimRight(strings.Join(strings.Fields(commentText(s)), " "), ".")
 }

@@ -211,3 +211,17 @@ func TestOptionsRejectBadValues(t *testing.T) {
 }
 
 var _ = http.StatusOK
+
+// One Mode and one Environment across the API: the values of different
+// resources compare without conversions.
+func TestModeAndEnvironmentAreShared(t *testing.T) {
+	r := Receipt{Mode: ModeLive, Environment: EnvironmentProduccion}
+	smtp := SMTPSettings{Mode: r.Mode}
+	st := ServiceStatus{Environment: r.Environment}
+	m, ok := ModeOf(testKey("live"))
+	assert.True(t, ok)
+	assert.True(t, r.Mode == ModeLive && smtp.Mode == r.Mode && m == smtp.Mode)
+	assert.True(t, st.Environment == EnvironmentProduccion)
+	assert.Equal(t, "test", string(ModeTest))
+	assert.Equal(t, "pruebas", string(EnvironmentPruebas))
+}

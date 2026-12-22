@@ -14,7 +14,7 @@ if err != nil {
 status, err := client.Status.Get(ctx)
 ```
 
-- Requiere Go 1.26 o posterior. La API pública puede cambiar entre versiones menores hasta la 1.0.
+- Requiere Go 1.26 o posterior (la mínima sigue a la versión de Go más antigua que se mantiene). Estable desde la 1.0.0 (SemVer): vea «Compatibilidad» en el README del repositorio.
 - Los montos son `eidos.Decimal` (texto exacto), nunca `float64`.
 - Los `POST` de emisión llevan `Idempotency-Key`; dé la suya y guárdela antes de llamar.
 - El SDK no registra nada ni lee variables de entorno para su configuración (el transporte por omisión respeta las de proxy, como `net/http`).

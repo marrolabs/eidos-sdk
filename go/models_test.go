@@ -2,12 +2,14 @@ package eidos
 
 import (
 	"encoding/json"
+	"go/constant"
 	"go/importer"
 	"go/token"
 	"go/types"
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -17,6 +19,7 @@ import (
 const (
 	modulePath  = "github.com/marrolabs/eidos-sdk/go"
 	decimalPath = modulePath + "/internal/decimal"
+	datePath    = modulePath + "/internal/date"
 	genPath     = modulePath + "/internal/gen"
 )
 
@@ -47,8 +50,11 @@ func publicPackage(t *testing.T) *types.Package {
 type schemaDoc struct {
 	Components struct {
 		Schemas map[string]struct {
+			Required   []string `json:"required"`
 			Properties map[string]struct {
-				Format string `json:"format"`
+				Ref    string          `json:"$ref"`
+				Type   json.RawMessage `json:"type"`
+				Format string          `json:"format"`
 				Items  struct {
 					Format string `json:"format"`
 				} `json:"items"`
@@ -133,6 +139,147 @@ func TestGeneratedDecimalFields(t *testing.T) {
 	}
 }
 
+func isDate(t types.Type) bool {
+	n, ok := types.Unalias(t).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == datePath && n.Obj().Name() == "Date"
+}
+
+// Every format: date property is the SDK's own Date (strict "YYYY-MM-DD"),
+// not oapi-codegen's runtime type.
+func TestGeneratedDateFields(t *testing.T) {
+	pkg := publicPackage(t)
+	doc := loadContract(t)
+	checked := 0
+	for name, schema := range doc.Components.Schemas {
+		for prop, p := range schema.Properties {
+			if p.Format != "date" {
+				continue
+			}
+			obj := pkg.Scope().Lookup(name)
+			if obj == nil {
+				t.Errorf("schema %s has no public type", name)
+				continue
+			}
+			st, ok := types.Unalias(obj.Type()).Underlying().(*types.Struct)
+			if !ok {
+				t.Errorf("%s is not a struct", name)
+				continue
+			}
+			for i := 0; i < st.NumFields(); i++ {
+				if jsonName(st.Tag(i)) != prop {
+					continue
+				}
+				// Optional or nullable dates are pointers: the zero Date cannot be
+				// written, so a plain Date with omitempty would fail to marshal.
+				optional := !slices.Contains(schema.Required, prop) || strings.Contains(string(p.Type), `"null"`)
+				ft := st.Field(i).Type()
+				ptr, isPtr := ft.(*types.Pointer)
+				if isPtr {
+					ft = ptr.Elem()
+				}
+				switch {
+				case !isDate(ft):
+					t.Errorf("%s.%s is %s, want Date or *Date", name, st.Field(i).Name(), st.Field(i).Type())
+				case optional && !isPtr:
+					t.Errorf("%s.%s is optional or nullable but is %s, want *Date", name, st.Field(i).Name(), st.Field(i).Type())
+				case !optional && isPtr:
+					t.Errorf("%s.%s is required and not nullable but is %s, want Date", name, st.Field(i).Name(), st.Field(i).Type())
+				}
+				checked++
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("the contract has no format: date property")
+	}
+	if obj := pkg.Scope().Lookup("Date"); obj == nil || !isDate(obj.Type()) {
+		t.Errorf("eidos.Date = %v, want an alias of %s.Date", obj, datePath)
+	}
+}
+
+// sharedEnums are the contract's shared enum schemas: every property that
+// references one has that one public type, not a per-schema copy.
+var sharedEnums = []string{"Mode", "Environment", "ReceiptType", "ReceiptStatus", "SMTPAuth", "OtherTaxKind", "SupportTaxKind", "IdentificationType", "SupplierIdentificationType", "SettingsScope", "SriServiceState"}
+
+func TestSharedEnumFields(t *testing.T) {
+	pkg := publicPackage(t)
+	doc := loadContract(t)
+	checked := map[string]int{}
+	for name, schema := range doc.Components.Schemas {
+		for prop, p := range schema.Properties {
+			enum := strings.TrimPrefix(p.Ref, "#/components/schemas/")
+			if !slices.Contains(sharedEnums, enum) || slices.Contains(facadeReplacedSchemas, name) {
+				continue
+			}
+			obj := publicType(t, pkg, name)
+			st, ok := types.Unalias(obj.Type()).Underlying().(*types.Struct)
+			if !ok {
+				t.Errorf("%s is not a struct", name)
+				continue
+			}
+			want := publicType(t, pkg, enum).Type()
+			for i := 0; i < st.NumFields(); i++ {
+				if jsonName(st.Tag(i)) != prop {
+					continue
+				}
+				ft := st.Field(i).Type()
+				if p, ok := ft.(*types.Pointer); ok {
+					ft = p.Elem()
+				}
+				if !types.Identical(ft, want) {
+					t.Errorf("%s.%s is %s, want %s", name, st.Field(i).Name(), st.Field(i).Type(), enum)
+				}
+				checked[enum]++
+			}
+		}
+	}
+	for _, enum := range sharedEnums {
+		if checked[enum] == 0 {
+			t.Errorf("no generated field uses %s", enum)
+		}
+	}
+	// The facade's own types use them too.
+	for _, f := range []struct{ typ, field, enum string }{
+		{"Event", "Mode", "Mode"},
+		{"ReceiptListParams", "Type", "ReceiptType"},
+		{"ReceiptListParams", "Status", "ReceiptStatus"},
+		{"ReceiptListParams", "CreatedFrom", "Date"},
+		{"ReceiptListParams", "CreatedTo", "Date"},
+	} {
+		st := pkg.Scope().Lookup(f.typ).Type().Underlying().(*types.Struct)
+		found := false
+		for i := 0; i < st.NumFields(); i++ {
+			if st.Field(i).Name() == f.field {
+				found = true
+				if !types.Identical(st.Field(i).Type(), pkg.Scope().Lookup(f.enum).Type()) {
+					t.Errorf("%s.%s is %s, want %s", f.typ, f.field, st.Field(i).Type(), f.enum)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s has no field %s", f.typ, f.field)
+		}
+	}
+	// ModeOf returns the generated Mode.
+	sig := pkg.Scope().Lookup("ModeOf").Type().(*types.Signature)
+	if !types.Identical(sig.Results().At(0).Type(), pkg.Scope().Lookup("Mode").Type()) {
+		t.Errorf("ModeOf returns %s, want Mode", sig.Results().At(0).Type())
+	}
+}
+
+// publicType finds the public type of a schema: the name normalizer spells
+// initialisms in capitals (SriServiceState is SRIServiceState).
+func publicType(t *testing.T, pkg *types.Package, schema string) types.Object {
+	t.Helper()
+	for _, n := range pkg.Scope().Names() {
+		if strings.EqualFold(n, schema) {
+			return pkg.Scope().Lookup(n)
+		}
+	}
+	t.Fatalf("schema %s has no public type", schema)
+	return nil
+}
+
 func aliasTarget(obj types.Object) (*types.Named, bool) {
 	tn, ok := obj.(*types.TypeName)
 	if !ok || !tn.IsAlias() {
@@ -150,6 +297,11 @@ func TestEverySchemaHasAPublicAlias(t *testing.T) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	for _, name := range facadeReplacedSchemas {
+		if _, ok := doc.Components.Schemas[name]; !ok {
+			t.Errorf("facadeReplacedSchemas names %s, which the contract does not define", name)
+		}
+	}
 	for _, name := range names {
 		// The name normalizer spells initialisms in capitals (SriMessage is
 		// SRIMessage): the alias is the one public name equal to the schema's
@@ -159,6 +311,13 @@ func TestEverySchemaHasAPublicAlias(t *testing.T) {
 			if strings.EqualFold(n, name) {
 				found = append(found, n)
 			}
+		}
+		if slices.Contains(facadeReplacedSchemas, name) {
+			// The facade's own type replaces it (Event, Page[T]).
+			if len(found) != 0 {
+				t.Errorf("schema %s is replaced by the facade but package eidos exports %v", name, found)
+			}
+			continue
 		}
 		if len(found) != 1 {
 			t.Errorf("schema %s: public names %v, want exactly one", name, found)
@@ -228,7 +387,7 @@ func TestPublicTypesAreReachable(t *testing.T) {
 		case *types.Named:
 			p := x.Obj().Pkg()
 			switch {
-			case p == nil, inStdlib(p.Path()), p.Path() == decimalPath, p.Path() == modulePath, named[x]:
+			case p == nil, inStdlib(p.Path()), p.Path() == decimalPath, p.Path() == datePath, p.Path() == modulePath, named[x]:
 			default:
 				t.Errorf("%s exposes %s, which package eidos cannot name", owner, x)
 			}
@@ -317,48 +476,136 @@ func TestNoFloatInPublicAPI(t *testing.T) {
 }
 
 // lowerInitialism finds a word Go spells in capitals written in mixed case
-// (IssuerId, UploadUrl, Ruc, SriMessage): the generated names must read like
-// the hand-written ones (IssuerID, RequestID).
-var lowerInitialism = regexp.MustCompile(`(Id|Url|Uri|Ruc|Sri|Iva|Smtp|Api|Xml|Html|Json|Http)([A-Z0-9]|$)`)
+// (IssuerId, UploadUrl, Ruc, SriMessage, VatCode, TaxIce): the exported names
+// must read like the hand-written ones (IssuerID, RequestID). It lists the
+// usual Go initialisms and the SRI's own acronyms (ICE, IRBPNR, IVA, RIDE,
+// RIMPE, RUC, SRI, VAT).
+var lowerInitialism = regexp.MustCompile(`(Id|Url|Uri|Ruc|Sri|Iva|Ice|Irbpnr|Vat|Ride|Rimpe|Smtp|Api|Xml|Html|Json|Http|Https|Pdf|Uuid|Ip|Tls|Oauth|Sha|Utc|Tcp|Dns)([A-Z0-9]|$)`)
 
-func TestGeneratedNamesFollowGoConventions(t *testing.T) {
+// TestExportedNamesSpellInitialismsInCapitals walks every exported name of
+// package eidos, the exported fields of its structs and the exported methods
+// of the module's types it names.
+func TestExportedNamesSpellInitialismsInCapitals(t *testing.T) {
 	pkg := publicPackage(t)
 	scope := pkg.Scope()
-	consts := 0
+	checked := 0
+	check := func(where, name string) {
+		checked++
+		if lowerInitialism.MatchString(name) {
+			t.Errorf("%s: %s spells an initialism in mixed case", where, name)
+		}
+	}
 	for _, name := range scope.Names() {
 		obj := scope.Lookup(name)
 		if !obj.Exported() {
 			continue
 		}
-		if lowerInitialism.MatchString(name) {
-			t.Errorf("%s spells an initialism in mixed case", name)
-		}
-		if c, ok := obj.(*types.Const); ok {
-			// An enumeration constant carries its type's name, so a value such
-			// as "removed" or "30" never becomes a bare eidos.Removed or eidos.N30.
-			if n, ok := c.Type().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == genPath {
-				consts++
-				if !strings.HasPrefix(name, n.Obj().Name()) {
-					t.Errorf("constant %s lacks the prefix of its type %s", name, n.Obj().Name())
-				}
-			}
-			continue
-		}
-		target, ok := aliasTarget(obj)
-		if !ok || target.Obj().Pkg().Path() != genPath {
-			continue
-		}
-		st, ok := target.Underlying().(*types.Struct)
+		check("package eidos", name)
+		tn, ok := obj.(*types.TypeName)
 		if !ok {
 			continue
 		}
-		for field := range st.Fields() {
-			if field.Exported() && lowerInitialism.MatchString(field.Name()) {
-				t.Errorf("%s.%s spells an initialism in mixed case", name, field.Name())
+		n, ok := types.Unalias(tn.Type()).(*types.Named)
+		if !ok || n.Obj().Pkg() == nil || !strings.HasPrefix(n.Obj().Pkg().Path(), modulePath) {
+			continue
+		}
+		if st, ok := n.Underlying().(*types.Struct); ok {
+			for field := range st.Fields() {
+				if field.Exported() {
+					check(name, field.Name())
+				}
+			}
+		}
+		ms := types.NewMethodSet(types.NewPointer(n))
+		for i := 0; i < ms.Len(); i++ {
+			if m := ms.At(i).Obj(); m.Exported() {
+				check(name, m.Name())
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no exported names")
+	}
+}
+
+// TestGeneratedNamesFollowGoConventions checks the enumeration constants; the
+// spelling of initialisms is TestExportedNamesSpellInitialismsInCapitals's.
+func TestGeneratedNamesFollowGoConventions(t *testing.T) {
+	pkg := publicPackage(t)
+	scope := pkg.Scope()
+	consts := 0
+	for _, name := range scope.Names() {
+		c, ok := scope.Lookup(name).(*types.Const)
+		if !ok || !c.Exported() {
+			continue
+		}
+		// An enumeration constant carries its type's name, so a value such
+		// as "removed" or "30" never becomes a bare eidos.Removed or eidos.N30.
+		if n, ok := c.Type().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == genPath {
+			consts++
+			if !strings.HasPrefix(name, n.Obj().Name()) {
+				t.Errorf("constant %s lacks the prefix of its type %s", name, n.Obj().Name())
 			}
 		}
 	}
 	if consts == 0 {
 		t.Fatal("no enumeration constant was re-exported")
+	}
+}
+
+// Every webhook of the contract has an untyped EventType<Name> constant, so
+// ev.Type == eidos.EventTypeReceiptAuthorized compiles; the generated
+// EventObject enumeration (EventObjectType...) is not exported.
+func TestEventTypeConstants(t *testing.T) {
+	pkg := publicPackage(t)
+	raw, err := os.ReadFile("internal/fakeapi/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Webhooks map[string]json.RawMessage `json:"webhooks"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{} // value -> constant name
+	for _, name := range pkg.Scope().Names() {
+		if c, ok := pkg.Scope().Lookup(name).(*types.Const); ok && strings.HasPrefix(name, "EventType") {
+			if b, ok := c.Type().(*types.Basic); !ok || b.Kind() != types.UntypedString {
+				t.Errorf("%s is %s, want an untyped string constant", name, c.Type())
+			}
+			values[constant.StringVal(c.Val())] = name
+		}
+		if strings.HasPrefix(name, "EventObject") {
+			t.Errorf("%s is exported; the facade's Event replaces EventObject", name)
+		}
+	}
+	if len(doc.Webhooks) == 0 {
+		t.Fatal("the contract has no webhooks")
+	}
+	for typ := range doc.Webhooks {
+		if _, ok := values[typ]; !ok {
+			t.Errorf("webhook %s has no EventType constant", typ)
+		}
+	}
+	if len(values) != len(doc.Webhooks) {
+		t.Errorf("%d EventType constants for %d webhooks", len(values), len(doc.Webhooks))
+	}
+	if values["receipt.authorized"] != "EventTypeReceiptAuthorized" {
+		t.Errorf("receipt.authorized is %q", values["receipt.authorized"])
+	}
+}
+
+// The per-schema copies of the shared enums are not exported any more.
+func TestNoPerSchemaEnumCopies(t *testing.T) {
+	pkg := publicPackage(t)
+	for _, name := range []string{
+		"BuyerInputIDType", "IdentificationRequestIDType", "SupplierInputIDType", "SettlementSupplierInputIDType",
+		"SMTPSettingsAuth", "SMTPSettingsRequestAuth", "SMTPSettingsScope", "EmailTemplateScope",
+		"ItemOtherTaxInputTax", "OtherTaxTotalTax", "SRIServiceStatesAuthorization", "SRIServiceStatesReception",
+	} {
+		if pkg.Scope().Lookup(name) != nil {
+			t.Errorf("%s is still exported", name)
+		}
 	}
 }

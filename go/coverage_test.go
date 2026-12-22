@@ -154,7 +154,7 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 		facadeCall{"list-tax-rates", fakeapi.JSON(200, fakeapi.TaxRateList()), func() error { return discard(c.Catalogs.TaxRates(ctx)) }},
 		facadeCall{"list-withholding-codes", fakeapi.JSON(200, fakeapi.WithholdingCatalog()), func() error { return discard(c.Catalogs.WithholdingCodes(ctx)) }},
 		facadeCall{"validate-identification", fakeapi.JSON(200, fakeapi.IdentificationResult(true)), func() error {
-			return discard(c.Identifications.Validate(ctx, eidos.IdentificationRequest{IDType: eidos.IdentificationRequestIDTypeRUC, ID: "1790000002001"}))
+			return discard(c.Identifications.Validate(ctx, eidos.IdentificationRequest{IDType: eidos.IdentificationTypeRUC, ID: "1790000002001"}))
 		}},
 		facadeCall{"get-sri-authorization", fakeapi.JSON(200, fakeapi.SRIAuthorizationLookup(strings.Repeat("1", 49))), func() error {
 			return discard(c.SRI.Authorization(ctx, strings.Repeat("1", 49)))

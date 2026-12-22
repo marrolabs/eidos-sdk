@@ -15,7 +15,7 @@ type Request struct {
 	Path           string // starts with /v1/, literal: without "..", "%", a query or a fragment
 	Query          url.Values
 	Body           any    // serialized once as JSON; nil for none
-	IdempotencyKey string // POST only: makes the call repeatable with that key
+	IdempotencyKey string // POST to an emission route only: makes the call repeatable with that key
 }
 
 // validPath accepts literal "/v1/..." paths that cannot climb out of /v1. A "%"
@@ -39,10 +39,27 @@ func validPath(p string) bool {
 	return true
 }
 
+// emissionPaths are the POST routes whose operation declares an Idempotency-Key
+// header in the pinned contract (a test compares them with openapi/v1.json).
+var emissionPaths = map[string]bool{
+	"/v1/invoices": true, "/v1/credit-notes": true, "/v1/debit-notes": true,
+	"/v1/withholdings": true, "/v1/delivery-guides": true, "/v1/purchase-settlements": true,
+}
+
+// idempotentRoute reports whether Eidos deduplicates POST p by Idempotency-Key.
+func idempotentRoute(p string) bool {
+	if emissionPaths[p] {
+		return true
+	}
+	rest, ok := strings.CutPrefix(p, "/v1/receipts/")
+	id, tail, found := strings.Cut(rest, "/")
+	return ok && found && id != "" && tail == "reissue"
+}
+
 // Do sends r through the same pipeline as the typed methods (key, retries,
 // errors) and decodes a 2xx JSON answer into out (nil to ignore the body).
-// GET, PUT and DELETE repeat on transient failures; POST with an
-// IdempotencyKey repeats with that key; other POST and PATCH are not repeated
+// GET, PUT and DELETE repeat on transient failures; POST to an
+// emission route (or a reissue) with an IdempotencyKey repeats with that key; other POST and PATCH are not repeated
 // after a network error.
 func (c *Client) Do(ctx context.Context, r Request, out any) error {
 	if !validPath(r.Path) {
@@ -64,6 +81,9 @@ func (c *Client) Do(ctx context.Context, r Request, out any) error {
 	if r.IdempotencyKey != "" {
 		if r.Method != http.MethodPost {
 			return invalid("IdempotencyKey solo vale con POST")
+		}
+		if !idempotentRoute(r.Path) {
+			return invalid("IdempotencyKey solo vale en las rutas de emisión que Eidos deduplica por esa clave")
 		}
 		if !validIdempotencyKey(r.IdempotencyKey) {
 			return invalid("la clave de idempotencia debe tener de 1 a %d caracteres ASCII visibles, sin espacios", maxIdempotencyKey)
@@ -110,11 +130,23 @@ func (c *Client) Do(ctx context.Context, r Request, out any) error {
 		return nil
 	}
 	status, reqID := resp.StatusCode, headerRequestID(resp.Header)
-	raw, err := decodeJSON[json.RawMessage](resp, p)
+	if status == http.StatusNoContent {
+		_ = resp.Body.Close()
+		return nil
+	}
+	raw, err := decodeWith(resp, p, func(b []byte) (json.RawMessage, error) {
+		if len(bytes.TrimSpace(b)) == 0 {
+			return nil, nil
+		}
+		return json.RawMessage(b), nil
+	})
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(*raw, out); err != nil {
+	if raw == nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
 		return &DecodeError{Status: status, RequestID: reqID, IdempotencyKey: p.idempotencyKey}
 	}
 	return nil

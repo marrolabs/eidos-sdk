@@ -210,7 +210,7 @@ func realInvoice(issuerID, est, pt, reference string, vat eidos.TaxRate) eidos.I
 		EmissionPoint: eidos.EmissionPointInput{Establishment: est, Point: pt},
 		Reference:     &reference,
 		Buyer: eidos.BuyerInput{
-			IDType: eidos.BuyerInputIDTypeFinalConsumer,
+			IDType: eidos.IdentificationTypeFinalConsumer,
 			ID:     "9999999999999",
 			Name:   buyerName,
 		},
@@ -218,7 +218,7 @@ func realInvoice(issuerID, est, pt, reference string, vat eidos.TaxRate) eidos.I
 			Description: "Servicio de prueba del SDK",
 			Quantity:    eidos.MustDecimal("1"),
 			UnitPrice:   eidos.MustDecimal("1.00"),
-			VatCode:     &vatCode,
+			VATCode:     &vatCode,
 		}},
 		Payments: []eidos.PaymentInput{{Method: "01", Amount: eidos.MustDecimal(total)}},
 	}

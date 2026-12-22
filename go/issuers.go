@@ -5,10 +5,15 @@ import (
 	"encoding/base64"
 	"iter"
 	"net/http"
+
+	"github.com/marrolabs/eidos-sdk/go/internal/gen"
 )
 
 // IssuersService manages the issuers of the account, their emission points,
 // signature and logo.
+// maxLogoBytes is the decoded logo limit of Eidos (MaxLogoBytes = 200_000).
+const maxLogoBytes = 200_000
+
 type IssuersService struct{ c *Client }
 
 // callJSON runs one call of the class and decodes its answer of the given status.
@@ -41,7 +46,7 @@ func (s *IssuersService) List(ctx context.Context, p *IssuerListParams) (*Page[I
 	if err != nil {
 		return nil, err
 	}
-	l, err := callJSON[IssuerList](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
+	l, err := callJSON[gen.IssuerList](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.ListIssuers(ctx, params)
 	})
 	if err != nil {
@@ -57,18 +62,17 @@ func (s *IssuersService) All(ctx context.Context, p *IssuerListParams) iter.Seq2
 	if p != nil {
 		q = *p
 	}
-	first := q.StartingAfter
-	return paginate(ctx, func(ctx context.Context, after string) (*Page[Issuer], error) {
+	return paginate(ctx, q.StartingAfter, func(ctx context.Context, after string) (*Page[Issuer], error) {
 		q.StartingAfter = after
-		if after == "" {
-			q.StartingAfter = first
-		}
 		return s.List(ctx, &q)
 	}, func(i Issuer) string { return i.ID })
 }
 
 // Get returns one issuer.
 func (s *IssuersService) Get(ctx context.Context, id string) (*Issuer, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return callJSON[Issuer](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.GetIssuer(ctx, id)
 	})
@@ -85,6 +89,9 @@ func (s *IssuersService) Create(ctx context.Context, req IssuerCreateRequest) (*
 
 // Update changes an issuer. It is not repeated after a network failure.
 func (s *IssuersService) Update(ctx context.Context, id string, req IssuerUpdateRequest) (*Issuer, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return callJSON[Issuer](ctx, classUnsafe, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.UpdateIssuer(ctx, id, req)
 	})
@@ -93,6 +100,9 @@ func (s *IssuersService) Update(ctx context.Context, id string, req IssuerUpdate
 // CreateEmissionPoint adds an emission point to the issuer. It is not repeated
 // after a network failure.
 func (s *IssuersService) CreateEmissionPoint(ctx context.Context, issuerID string, req EmissionPointCreateRequest) (*EmissionPoint, error) {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return nil, err
+	}
 	return callJSON[EmissionPoint](ctx, classUnsafe, http.StatusCreated, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.CreateEmissionPoint(ctx, issuerID, req)
 	})
@@ -101,6 +111,12 @@ func (s *IssuersService) CreateEmissionPoint(ctx context.Context, issuerID strin
 // UpdateEmissionPoint changes an emission point (it can move its counters). It
 // is not repeated after a network failure.
 func (s *IssuersService) UpdateEmissionPoint(ctx context.Context, issuerID, pointID string, req EmissionPointUpdateRequest) (*EmissionPoint, error) {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return nil, err
+	}
+	if err := pathID("point_id", pointID); err != nil {
+		return nil, err
+	}
 	return callJSON[EmissionPoint](ctx, classUnsafe, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.UpdateEmissionPoint(ctx, issuerID, pointID, req)
 	})
@@ -110,6 +126,9 @@ func (s *IssuersService) UpdateEmissionPoint(ctx context.Context, issuerID, poin
 // signature with UploadCertificate. The link is a credential: keep it out of logs.
 // It is not repeated after a network failure.
 func (s *IssuersService) RequestCertificateUpload(ctx context.Context, issuerID string) (*CertificateUpload, error) {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return nil, err
+	}
 	return callJSON[CertificateUpload](ctx, classUnsafe, http.StatusCreated, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.CreateCertificateUpload(ctx, issuerID)
 	})
@@ -117,6 +136,9 @@ func (s *IssuersService) RequestCertificateUpload(ctx context.Context, issuerID 
 
 // DeleteCertificate removes the issuer's signature.
 func (s *IssuersService) DeleteCertificate(ctx context.Context, issuerID string) error {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return err
+	}
 	return callNoContent(ctx, classRead, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.DeleteIssuerCertificate(ctx, issuerID)
 	})
@@ -124,10 +146,16 @@ func (s *IssuersService) DeleteCertificate(ctx context.Context, issuerID string)
 
 // PutLogo sets the issuer's logo (PNG or JPEG), sent as standard base64.
 func (s *IssuersService) PutLogo(ctx context.Context, issuerID string, image []byte) (*Issuer, error) {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return nil, err
+	}
 	if len(image) == 0 {
 		return nil, invalid("la imagen del logo está vacía")
 	}
-	body := LogoRequest{Logo: base64.StdEncoding.EncodeToString(image)}
+	if len(image) > maxLogoBytes {
+		return nil, invalid("la imagen del logo pesa más de 200 KB")
+	}
+	body := gen.LogoRequest{Logo: base64.StdEncoding.EncodeToString(image)}
 	return callJSON[Issuer](ctx, classRead, http.StatusOK, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.PutIssuerLogo(ctx, issuerID, body)
 	})
@@ -135,6 +163,9 @@ func (s *IssuersService) PutLogo(ctx context.Context, issuerID string, image []b
 
 // DeleteLogo removes the issuer's logo.
 func (s *IssuersService) DeleteLogo(ctx context.Context, issuerID string) error {
+	if err := pathID("issuer_id", issuerID); err != nil {
+		return err
+	}
 	return callNoContent(ctx, classRead, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.DeleteIssuerLogo(ctx, issuerID)
 	})

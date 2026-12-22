@@ -63,7 +63,10 @@ func WithUserAgent(product string) Option {
 }
 
 // WithRetryPolicy sets the retry limits (see RetryPolicy). RetryPolicy{} turns
-// retries off.
+// retries off. NewClient fails with ErrInvalidArgument when MaxRetries is not
+// within 0..10, a duration is negative or above one hour, or BaseDelay is above
+// MaxDelay; with MaxRetries above zero a zero duration takes its value from
+// DefaultRetryPolicy.
 func WithRetryPolicy(p RetryPolicy) Option {
 	return func(c *config) { c.retry, c.hasRetry = p, true }
 }

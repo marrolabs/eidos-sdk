@@ -6,6 +6,8 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+
+	"github.com/marrolabs/eidos-sdk/go/internal/gen"
 )
 
 // ReceiptsService reads and manages issued receipts.
@@ -23,6 +25,9 @@ func readCall[T any](ctx context.Context, call func(ctx context.Context) (*http.
 
 // Get returns one receipt.
 func (s *ReceiptsService) Get(ctx context.Context, id string) (*Receipt, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return readCall[Receipt](ctx, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.GetReceipt(ctx, id)
 	})
@@ -34,7 +39,7 @@ func (s *ReceiptsService) List(ctx context.Context, p *ReceiptListParams) (*Page
 	if err != nil {
 		return nil, err
 	}
-	l, err := readCall[ReceiptList](ctx, func(ctx context.Context) (*http.Response, error) {
+	l, err := readCall[gen.ReceiptList](ctx, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.ListReceipts(ctx, params)
 	})
 	if err != nil {
@@ -50,12 +55,8 @@ func (s *ReceiptsService) All(ctx context.Context, p *ReceiptListParams) iter.Se
 	if p != nil {
 		q = *p
 	}
-	first := q.StartingAfter
-	return paginate(ctx, func(ctx context.Context, after string) (*Page[Receipt], error) {
+	return paginate(ctx, q.StartingAfter, func(ctx context.Context, after string) (*Page[Receipt], error) {
 		q.StartingAfter = after
-		if after == "" {
-			q.StartingAfter = first
-		}
 		return s.List(ctx, &q)
 	}, func(r Receipt) string { return r.ID })
 }
@@ -87,6 +88,9 @@ func (s *ReceiptsService) FindByReference(ctx context.Context, issuerID, referen
 // Email queues the receipt's email, to req.To or the buyer's address. It is not
 // repeated after a network failure: the first attempt may have been accepted.
 func (s *ReceiptsService) Email(ctx context.Context, id string, req EmailRequest) (*EmailAccepted, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	p := callPolicy{class: classUnsafe}
 	resp, err := s.c.gen.EmailReceipt(withPolicy(ctx, p), id, req)
 	if err != nil {
@@ -98,12 +102,18 @@ func (s *ReceiptsService) Email(ctx context.Context, id string, req EmailRequest
 // Reissue re-issues a rejected receipt as it was stored, with no body. Give
 // opts.IdempotencyKey to repeat it safely; nil opts generate one for the call.
 func (s *ReceiptsService) Reissue(ctx context.Context, id string, opts *IssueOptions) (*Receipt, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return reissueReceipt[struct{}](ctx, s.c, id, nil, nil, opts)
 }
 
 // Requeue puts a receipt that needs attention back in the queue. It is not
 // repeated after a network failure.
 func (s *ReceiptsService) Requeue(ctx context.Context, id string) (*Receipt, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	p := callPolicy{class: classUnsafe}
 	resp, err := s.c.gen.RequeueReceipt(withPolicy(ctx, p), id)
 	if err != nil {
@@ -114,6 +124,9 @@ func (s *ReceiptsService) Requeue(ctx context.Context, id string) (*Receipt, err
 
 // XML returns the receipt's signed XML.
 func (s *ReceiptsService) XML(ctx context.Context, id string) ([]byte, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return download(ctx, "application/xml", func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.GetReceiptXML(ctx, id)
 	})
@@ -121,13 +134,19 @@ func (s *ReceiptsService) XML(ctx context.Context, id string) ([]byte, error) {
 
 // RIDE returns the receipt's printable PDF.
 func (s *ReceiptsService) RIDE(ctx context.Context, id string) ([]byte, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return download(ctx, "application/pdf", func(ctx context.Context) (*http.Response, error) {
-		return s.c.gen.GetReceiptRide(ctx, id)
+		return s.c.gen.GetReceiptRIDE(ctx, id)
 	})
 }
 
 // Events returns the receipt's timeline, oldest first.
 func (s *ReceiptsService) Events(ctx context.Context, id string) (*ReceiptEventList, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
 	return readCall[ReceiptEventList](ctx, func(ctx context.Context) (*http.Response, error) {
 		return s.c.gen.ListReceiptEvents(ctx, id)
 	})

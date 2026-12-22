@@ -5,9 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
+	"os"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -86,32 +92,45 @@ const (
 )
 
 // uploadScrubber removes what an error of the upload must never show. The link
-// and the token go wherever they appear inside a text; the file phrase goes only
-// when a whole text equals it (a substring rule would garble every message that
-// happens to contain a short phrase). Keys are renamed only when equal to the
-// link or the token, and the Problem's code is never touched: it is a closed set.
+// and the token go wherever they appear inside a text, a member name or the
+// code; the file phrase goes only when a whole text equals it (a substring rule
+// would garble every message that happens to contain a short phrase) and never
+// from a name or the code.
 type uploadScrubber struct {
 	link, token, phrase string
+	bare                string // phrase without invisible runes; empty when nothing visible is left
 	rep                 *strings.Replacer
 }
 
 func newUploadScrubber(link, token, phrase string) uploadScrubber {
-	return uploadScrubber{link, token, phrase, strings.NewReplacer(link, uploadPlaceholder, token, uploadPlaceholder)}
+	return uploadScrubber{link, token, phrase, stripInvisible(phrase), strings.NewReplacer(link, uploadPlaceholder, token, uploadPlaceholder)}
 }
 
 func (u uploadScrubber) text(s string) string {
-	if u.phrase != "" && s == u.phrase {
+	// Whole value only, also when Error() would print it bare of invisible runes.
+	if u.phrase != "" && (s == u.phrase || (u.bare != "" && stripInvisible(s) == u.bare)) {
 		return phrasePlaceholder
 	}
-	return u.rep.Replace(s)
+	return u.inText(s)
 }
 
-func (u uploadScrubber) key(k string) string {
-	if k == u.link || k == u.token {
-		return uploadPlaceholder
+// inText replaces the upload link and its token wherever they appear inside s.
+// Unlike text it never looks at the file phrase. A link or token split by
+// invisible characters would print whole once Error() drops them, so when
+// removing them reveals one the text is returned without them.
+func (u uploadScrubber) inText(s string) string {
+	out := u.rep.Replace(s)
+	if bare := stripInvisible(s); bare != s {
+		if clean := u.rep.Replace(bare); clean != bare {
+			return clean
+		}
 	}
-	return k
+	return out
 }
+
+// key cleans a member name: the link or token anywhere in it is replaced. The
+// phrase never counts here (only an exact whole value is the phrase).
+func (u uploadScrubber) key(k string) string { return u.inText(k) }
 
 func (u uploadScrubber) value(v any) any {
 	switch t := v.(type) {
@@ -132,17 +151,65 @@ func (u uploadScrubber) value(v any) any {
 	return v
 }
 
+// scrubbedCause is the cause of a ConnectionError with the upload link taken
+// out of its text. It does not unwrap: the original cause may carry the link at
+// any depth of its chain. errors.Is still answers true for the few stdlib
+// sentinels that callers test (see causeSentinels) when the original cause
+// matches them. Every print form shows only the cleaned text.
+//
+// The matches are decided when it is built and the original cause is dropped, so
+// no field (not even for a reflection dumper) reaches the link.
+type scrubbedCause struct {
+	msg string
+	is  []error // the causeSentinels the original cause matched
+}
+
+func newScrubbedCause(msg string, cause error) *scrubbedCause {
+	c := &scrubbedCause{msg: msg}
+	for _, s := range causeSentinels {
+		if errors.Is(cause, s) {
+			c.is = append(c.is, s)
+		}
+	}
+	return c
+}
+
+var causeSentinels = []error{context.Canceled, context.DeadlineExceeded, io.EOF, io.ErrUnexpectedEOF, net.ErrClosed, os.ErrDeadlineExceeded}
+
+func (c *scrubbedCause) Error() string              { return c.msg }
+func (c *scrubbedCause) GoString() string           { return strconv.Quote(c.msg) }
+func (c *scrubbedCause) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, c.msg) }
+
+// Is reports whether target is one of causeSentinels that the original cause is.
+func (c *scrubbedCause) Is(target error) bool {
+	return slices.Contains(c.is, target)
+}
+
 // scrubUploadError returns err with the link, token and file phrase removed from
 // every server-written text of an *Error (title, detail, field errors, Problem,
 // ids and the raw members). A server never echoes them, but an error of this
 // call must not be able to show them.
 func scrubUploadError(err error, link, token, phrase string) error {
+	u := newUploadScrubber(link, token, phrase)
+	var ce *ConnectionError
+	if errors.As(err, &ce) {
+		if ce.Err == nil {
+			return err
+		}
+		return &ConnectionError{Err: newScrubbedCause(u.text(ce.Err.Error()), ce.Err), IdempotencyKey: ce.IdempotencyKey}
+	}
+	var de *DecodeError
+	if errors.As(err, &de) {
+		out := *de
+		out.RequestID = u.text(de.RequestID)
+		return &out
+	}
 	var e *Error
 	if !errors.As(err, &e) {
 		return err
 	}
-	u := newUploadScrubber(link, token, phrase)
-	out := *e // Code and Status stay as they came
+	out := *e // Status stays as it came
+	out.Code = u.inText(e.Code)
 	out.Title, out.Detail, out.Type, out.RequestID = u.text(e.Title), u.text(e.Detail), u.text(e.Type), u.text(e.RequestID)
 	out.ReceiptID, out.IssuerID, out.EmissionPointID = u.text(e.ReceiptID), u.text(e.IssuerID), u.text(e.EmissionPointID)
 	out.Errors, out.Problem, out.members = nil, nil, nil
@@ -158,6 +225,9 @@ func scrubUploadError(err error, link, token, phrase string) error {
 			continue
 		}
 		if k == "code" {
+			if code, ok := v.(string); ok {
+				v = u.inText(code) // by link or token only, never by the phrase
+			}
 			clean[k] = v
 			continue
 		}

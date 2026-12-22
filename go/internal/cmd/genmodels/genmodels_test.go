@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"go/format"
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -124,8 +127,25 @@ func TestFailsOnNameCollision(t *testing.T) {
 			t.Errorf("%s: error = %v, want one naming it", name, err)
 		}
 	}
-	if len(reservedNames) != 14 {
-		t.Errorf("reserved names: %d, want 14 (the 13 of the facade plus Date)", len(reservedNames))
+	if len(reservedNames) != 12 {
+		t.Errorf("reserved names: %d, want 12 (the 11 of the facade plus Date)", len(reservedNames))
+	}
+}
+
+// The contract's Mode schema is the facade's Mode: it gets an alias and its
+// constants (ModeTest, ModeLive) instead of colliding with a hand-written type.
+func TestModeIsGenerated(t *testing.T) {
+	in := toy(t)
+	in.Spec = []byte(`{"components": {"schemas": {"Mode": {"type": "string", "enum": ["test", "live"]}}}}`)
+	in.Gen = []byte("package gen\n\n// Mode defines model for Mode.\ntype Mode string\n\nconst (\n\tModeLive Mode = \"live\"\n\tModeTest Mode = \"test\"\n)\n")
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"type Mode = gen.Mode", "ModeLive = gen.ModeLive", "ModeTest = gen.ModeTest"} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
 	}
 }
 
@@ -189,6 +209,9 @@ func TestErrorConstantNames(t *testing.T) {
 		"smtp_not_configured":           "SMTPNotConfigured",
 		"issuer_production_not_enabled": "IssuerProductionNotEnabled",
 		"ruc_url_sri_iva_id":            "RUCURLSRIIVAID",
+		"ice_irbpnr_vat_ride_rimpe":     "ICEIRBPNRVATRIDERIMPE",
+		"xml_pdf_http_json_oauth2":      "XMLPDFHTTPJSONOAuth2",
+		"uuid_ip_tls_uri_html_sha":      "UUIDIPTLSURIHTMLSHA",
 	} {
 		if got := constantName(code); got != want {
 			t.Errorf("constantName(%q) = %q, want %q", code, got, want)
@@ -323,5 +346,115 @@ func TestEventAccessorsCoverTheWebhooks(t *testing.T) {
 		if _, err := GenerateEvents([]byte(spec), []byte(toyEventsGen)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// The schemas the facade replaces with its own types (Event, Page[T], the logo
+// upload) get no alias, and neither do the types only they use.
+func TestGenerateLeavesOutWhatTheFacadeReplaces(t *testing.T) {
+	in := toy(t)
+	in.Spec = []byte(`{"components": {"schemas": {
+		"Alpha": {"type": "object"}, "ReceiptList": {"type": "object"}, "EventObject": {"type": "object"}}}}`)
+	in.Gen = []byte(`package gen
+
+type Alpha struct{ N int }
+type ReceiptList struct{ Data []Alpha }
+type EventObject struct{ Type EventObjectType }
+type EventObjectType string
+
+const EventObjectTypeA EventObjectType = "a.b"
+`)
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	if !strings.Contains(s, "type Alpha = gen.Alpha") {
+		t.Errorf("Alpha is missing:\n%s", s)
+	}
+	for _, gone := range []string{"ReceiptList =", "EventObject =", "EventObjectType", "EventObjectTypeA"} {
+		if strings.Contains(s, gone) {
+			t.Errorf("%s was re-exported:\n%s", gone, s)
+		}
+	}
+	if !strings.Contains(s, "var facadeReplacedSchemas = []string{") {
+		t.Errorf("the exclusion list is not published for the tests:\n%s", s)
+	}
+	for _, name := range facadeReplaced {
+		if !strings.Contains(s, `"`+name+`"`) {
+			t.Errorf("facadeReplacedSchemas lacks %s", name)
+		}
+	}
+
+	// A schema that keeps its alias must not use a replaced one: the user
+	// could not name the field's type.
+	in.Spec = []byte(`{"components": {"schemas": {"Alpha": {"type": "object"}, "ReceiptList": {"type": "object"}}}}`)
+	in.Gen = []byte("package gen\n\ntype Alpha struct{ L ReceiptList }\ntype ReceiptList struct{ N int }\n")
+	if _, err := Generate(in); err == nil || !strings.Contains(err.Error(), "ReceiptList") {
+		t.Errorf("a reference to a replaced schema was accepted: %v", err)
+	}
+}
+
+func TestEventTypeConstants(t *testing.T) {
+	out, err := GenerateEvents([]byte(toyEventsSpec), []byte(toyEventsGen))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	for _, want := range []string{
+		`EventTypeAFirst = "a.first"`, `EventTypeBSecond = "b.second"`, `EventTypeAThird = "a.third"`,
+		`EventTypeCFourth = "c.fourth"`, `EventTypeDFifth = "d.fifth"`,
+	} {
+		if !strings.Contains(strings.Join(strings.Fields(s), " "), want) {
+			t.Errorf("missing %s in\n%s", want, s)
+		}
+	}
+	if strings.Index(s, "EventTypeAFirst") > strings.Index(s, "EventTypeBSecond") {
+		t.Error("constants are not sorted")
+	}
+	// Webhook names are spelled like error codes: "sri.ruc_ok" is EventTypeSRIRUCOk.
+	spec := strings.Replace(toyEventsSpec, `"d.fifth"`, `"sri.ruc_ok"`, 1)
+	out, err = GenerateEvents([]byte(spec), []byte(toyEventsGen))
+	if err != nil || !strings.Contains(string(out), "EventTypeSRIRUCOk") {
+		t.Errorf("acronyms: %v\n%s", err, out)
+	}
+	// Two webhooks that give the same constant name are an error.
+	spec = strings.Replace(toyEventsSpec, `"d.fifth"`, `"a.b_c"`, 1)
+	spec = strings.Replace(spec, `"b.second"`, `"a_b.c"`, 1)
+	if _, err := GenerateEvents([]byte(spec), []byte(toyEventsGen)); err == nil {
+		t.Error("two webhooks with the same constant name were accepted")
+	}
+}
+
+// acronyms are exactly oapi-codegen's default initialisms plus the additional
+// ones of oapi-codegen.yaml, so error codes and webhook names are spelled like
+// the generated models.
+func TestAcronymsAreOapiCodegensPlusAdditional(t *testing.T) {
+	cfg, err := os.ReadFile("../../gen/oapi-codegen.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^\s*additional-initialisms:\s*\[([^\]]*)\]`).FindSubmatch(cfg)
+	if m == nil {
+		t.Fatal("oapi-codegen.yaml has no additional-initialisms list")
+	}
+	var additional []string
+	for _, s := range strings.Split(string(m[1]), ",") {
+		additional = append(additional, strings.TrimSpace(s))
+	}
+	if !slices.Equal(additional, additionalInitialisms) {
+		t.Errorf("additionalInitialisms = %v, oapi-codegen.yaml has %v", additionalInitialisms, additional)
+	}
+	all := append(append([]string(nil), oapiCodegenInitialisms...), additional...)
+	for _, w := range all {
+		if acronyms[strings.ToLower(w)] != w {
+			t.Errorf("acronyms[%q] = %q, want %q", strings.ToLower(w), acronyms[strings.ToLower(w)], w)
+		}
+	}
+	if len(acronyms) != len(all) {
+		t.Errorf("acronyms has %d entries, want the %d of both lists", len(acronyms), len(all))
+	}
+	if !slices.Contains(oapiCodegenInitialisms, "ACL") || !slices.Contains(oapiCodegenInitialisms, "UTF8") {
+		t.Error("oapiCodegenInitialisms is not oapi-codegen's default list")
 	}
 }

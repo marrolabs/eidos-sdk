@@ -5,6 +5,40 @@ package eidos
 // receiptDataEventTypes are the event types whose data is a Receipt.
 var receiptDataEventTypes = []string{"receipt.authorized", "receipt.delayed", "receipt.needs_attention", "receipt.rejected"}
 
+// The event types of the contract's webhooks, to compare with Event.Type.
+const (
+	// EventTypeIssuerCertificateChanged is the type of the issuer.certificate_changed events; AsCertificateChangedEvent decodes them.
+	EventTypeIssuerCertificateChanged = "issuer.certificate_changed"
+	// EventTypeIssuerCertificateExpiring is the type of the issuer.certificate_expiring events; AsCertificateExpiringEvent decodes them.
+	EventTypeIssuerCertificateExpiring = "issuer.certificate_expiring"
+	// EventTypeIssuerProductionChanged is the type of the issuer.production_changed events; AsIssuerProductionChangedEvent decodes them.
+	EventTypeIssuerProductionChanged = "issuer.production_changed"
+	// EventTypeLicenseExpired is the type of the license.expired events; AsLicenseStateEvent decodes them.
+	EventTypeLicenseExpired = "license.expired"
+	// EventTypeLicenseExpiring is the type of the license.expiring events; AsLicenseExpiringEvent decodes them.
+	EventTypeLicenseExpiring = "license.expiring"
+	// EventTypeLicenseGraceEnding is the type of the license.grace_ending events; AsLicenseGraceEvent decodes them.
+	EventTypeLicenseGraceEnding = "license.grace_ending"
+	// EventTypeLicenseGraceStarted is the type of the license.grace_started events; AsLicenseGraceEvent decodes them.
+	EventTypeLicenseGraceStarted = "license.grace_started"
+	// EventTypeLicenseQuotaThreshold is the type of the license.quota_threshold events; AsLicenseQuotaEvent decodes them.
+	EventTypeLicenseQuotaThreshold = "license.quota_threshold"
+	// EventTypeLicenseRenewed is the type of the license.renewed events; AsLicenseStateEvent decodes them.
+	EventTypeLicenseRenewed = "license.renewed"
+	// EventTypeReceiptAuthorized is the type of the receipt.authorized events; AsReceiptStatusEvent decodes them.
+	EventTypeReceiptAuthorized = "receipt.authorized"
+	// EventTypeReceiptDelayed is the type of the receipt.delayed events; AsReceiptStatusEvent decodes them.
+	EventTypeReceiptDelayed = "receipt.delayed"
+	// EventTypeReceiptEmailFailed is the type of the receipt.email_failed events; AsReceiptEmailFailedEvent decodes them.
+	EventTypeReceiptEmailFailed = "receipt.email_failed"
+	// EventTypeReceiptNeedsAttention is the type of the receipt.needs_attention events; AsReceiptStatusEvent decodes them.
+	EventTypeReceiptNeedsAttention = "receipt.needs_attention"
+	// EventTypeReceiptRejected is the type of the receipt.rejected events; AsReceiptStatusEvent decodes them.
+	EventTypeReceiptRejected = "receipt.rejected"
+	// EventTypeWebhookTest is the type of the webhook.test events; AsWebhookTestEvent decodes them.
+	EventTypeWebhookTest = "webhook.test"
+)
+
 // AsCertificateChangedEvent decodes the event as the contract's CertificateChangedEvent. It serves the types issuer.certificate_changed and
 // fails with ErrInvalidArgument for any other.
 func (e Event) AsCertificateChangedEvent() (*CertificateChangedEvent, error) {

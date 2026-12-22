@@ -2,10 +2,23 @@ package eidos
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 
+	"github.com/marrolabs/eidos-sdk/go/internal/date"
 	"github.com/marrolabs/eidos-sdk/go/internal/gen"
 )
+
+// localBodyError marks the failure to write a request body because of an empty
+// or invalid Date (a required date left at its zero value) as a local invalid
+// argument: nothing was sent. Any other error passes through.
+func localBodyError(err error) error {
+	if err != nil && errors.Is(err, date.ErrSyntax) && !errors.Is(err, ErrInvalidArgument) {
+		return fmt.Errorf("%w: el cuerpo tiene una fecha vacía o inválida: %w", ErrInvalidArgument, err)
+	}
+	return err
+}
 
 // issueCall makes one generated issue call with the Idempotency-Key and Prefer
 // the helper prepared.
@@ -21,24 +34,18 @@ func issueReceipt(ctx context.Context, opts *IssueOptions, call issueCall) (*Rec
 	p := callPolicy{class: classEmission, idempotencyKey: key, wait: wait}
 	resp, err := call(withPolicy(ctx, p), key, preferHeader(wait))
 	if err != nil {
-		return nil, err
+		return nil, localBodyError(err)
 	}
 	return decodeJSON[Receipt](resp, p, http.StatusCreated, http.StatusAccepted)
 }
 
-// dropIdempotencyKey removes the header the generated client always writes: a
-// dry run does not take one.
-func dropIdempotencyKey(_ context.Context, req *http.Request) error {
-	req.Header.Del("Idempotency-Key")
-	return nil
-}
-
-// previewReceipt runs a dry run: a read-class call, so a network failure is repeated.
+// previewReceipt runs a dry run: a read-class call, so a network failure is repeated. A
+// dry run takes no Idempotency-Key and its params leave that header unset.
 func previewReceipt(ctx context.Context, call func(ctx context.Context, edit ...gen.RequestEditorFn) (*http.Response, error)) (*ReceiptPreview, error) {
 	p := callPolicy{class: classRead}
-	resp, err := call(withPolicy(ctx, p), dropIdempotencyKey)
+	resp, err := call(withPolicy(ctx, p))
 	if err != nil {
-		return nil, err
+		return nil, localBodyError(err)
 	}
 	return decodeJSON[ReceiptPreview](resp, p, http.StatusOK)
 }
@@ -59,6 +66,9 @@ func reissueReceipt[R any](ctx context.Context, c *Client, id string, req *R, fr
 		}
 		var body gen.ReissueReceiptJSONBody
 		if err := from(&body, *req); err != nil {
+			if lerr := localBodyError(err); lerr != err {
+				return nil, lerr
+			}
 			return nil, invalid("no se pudo armar el cuerpo de la re-emisión")
 		}
 		return c.gen.ReissueReceipt(ctx, id, params, gen.ReissueReceiptJSONRequestBody(body))

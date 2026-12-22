@@ -66,7 +66,7 @@ func decodeWith[T any](resp *http.Response, p callPolicy, parse func(body []byte
 	if truncated {
 		return zero, fail()
 	}
-	out, err := parse(body)
+	out, err := parse(stripBOM(body))
 	if err != nil {
 		return zero, fail()
 	}

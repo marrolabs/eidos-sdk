@@ -17,37 +17,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/marrolabs/eidos-sdk/go/internal/date"
 	"github.com/marrolabs/eidos-sdk/go/internal/decimal"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
-
-// Defines values for BuyerInputIDType.
-const (
-	BuyerInputIDTypeCedula        BuyerInputIDType = "cedula"
-	BuyerInputIDTypeFinalConsumer BuyerInputIDType = "final_consumer"
-	BuyerInputIDTypeForeign       BuyerInputIDType = "foreign"
-	BuyerInputIDTypePassport      BuyerInputIDType = "passport"
-	BuyerInputIDTypeRUC           BuyerInputIDType = "ruc"
-)
-
-// Valid indicates whether the value is a known member of the BuyerInputIDType enum.
-func (e BuyerInputIDType) Valid() bool {
-	switch e {
-	case BuyerInputIDTypeCedula:
-		return true
-	case BuyerInputIDTypeFinalConsumer:
-		return true
-	case BuyerInputIDTypeForeign:
-		return true
-	case BuyerInputIDTypePassport:
-		return true
-	case BuyerInputIDTypeRUC:
-		return true
-	default:
-		return false
-	}
-}
 
 // Defines values for CatalogsStateWithholdingCodes.
 const (
@@ -85,24 +59,6 @@ func (e CertificateChangedDataChange) Valid() bool {
 	}
 }
 
-// Defines values for CertificateChangedEventMode.
-const (
-	CertificateChangedEventModeLive CertificateChangedEventMode = "live"
-	CertificateChangedEventModeTest CertificateChangedEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the CertificateChangedEventMode enum.
-func (e CertificateChangedEventMode) Valid() bool {
-	switch e {
-	case CertificateChangedEventModeLive:
-		return true
-	case CertificateChangedEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for CertificateChangedEventType.
 const (
 	CertificateChangedEventTypeIssuerCertificateChanged CertificateChangedEventType = "issuer.certificate_changed"
@@ -112,24 +68,6 @@ const (
 func (e CertificateChangedEventType) Valid() bool {
 	switch e {
 	case CertificateChangedEventTypeIssuerCertificateChanged:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CertificateExpiringEventMode.
-const (
-	CertificateExpiringEventModeLive CertificateExpiringEventMode = "live"
-	CertificateExpiringEventModeTest CertificateExpiringEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the CertificateExpiringEventMode enum.
-func (e CertificateExpiringEventMode) Valid() bool {
-	switch e {
-	case CertificateExpiringEventModeLive:
-		return true
-	case CertificateExpiringEventModeTest:
 		return true
 	default:
 		return false
@@ -229,54 +167,18 @@ func (e EmailAcceptedStatus) Valid() bool {
 	}
 }
 
-// Defines values for EmailTemplateMode.
+// Defines values for Environment.
 const (
-	EmailTemplateModeLive EmailTemplateMode = "live"
-	EmailTemplateModeTest EmailTemplateMode = "test"
+	EnvironmentProduccion Environment = "produccion"
+	EnvironmentPruebas    Environment = "pruebas"
 )
 
-// Valid indicates whether the value is a known member of the EmailTemplateMode enum.
-func (e EmailTemplateMode) Valid() bool {
+// Valid indicates whether the value is a known member of the Environment enum.
+func (e Environment) Valid() bool {
 	switch e {
-	case EmailTemplateModeLive:
+	case EnvironmentProduccion:
 		return true
-	case EmailTemplateModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for EmailTemplateScope.
-const (
-	EmailTemplateScopeAccount EmailTemplateScope = "account"
-	EmailTemplateScopeIssuer  EmailTemplateScope = "issuer"
-)
-
-// Valid indicates whether the value is a known member of the EmailTemplateScope enum.
-func (e EmailTemplateScope) Valid() bool {
-	switch e {
-	case EmailTemplateScopeAccount:
-		return true
-	case EmailTemplateScopeIssuer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for EventObjectMode.
-const (
-	EventObjectModeLive EventObjectMode = "live"
-	EventObjectModeTest EventObjectMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the EventObjectMode enum.
-func (e EventObjectMode) Valid() bool {
-	switch e {
-	case EventObjectModeLive:
-		return true
-	case EventObjectModeTest:
+	case EnvironmentPruebas:
 		return true
 	default:
 		return false
@@ -361,33 +263,6 @@ func (e GuideCarrierInputIDType) Valid() bool {
 	}
 }
 
-// Defines values for IdentificationRequestIDType.
-const (
-	IdentificationRequestIDTypeCedula        IdentificationRequestIDType = "cedula"
-	IdentificationRequestIDTypeFinalConsumer IdentificationRequestIDType = "final_consumer"
-	IdentificationRequestIDTypeForeign       IdentificationRequestIDType = "foreign"
-	IdentificationRequestIDTypePassport      IdentificationRequestIDType = "passport"
-	IdentificationRequestIDTypeRUC           IdentificationRequestIDType = "ruc"
-)
-
-// Valid indicates whether the value is a known member of the IdentificationRequestIDType enum.
-func (e IdentificationRequestIDType) Valid() bool {
-	switch e {
-	case IdentificationRequestIDTypeCedula:
-		return true
-	case IdentificationRequestIDTypeFinalConsumer:
-		return true
-	case IdentificationRequestIDTypeForeign:
-		return true
-	case IdentificationRequestIDTypePassport:
-		return true
-	case IdentificationRequestIDTypeRUC:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for IdentificationResultCode.
 const (
 	IdentificationResultCodePartyCedulaInvalid   IdentificationResultCode = "party_cedula_invalid"
@@ -412,18 +287,45 @@ func (e IdentificationResultCode) Valid() bool {
 	}
 }
 
-// Defines values for IssuerRimpe.
+// Defines values for IdentificationType.
 const (
-	IssuerRimpeEmprendedor    IssuerRimpe = "emprendedor"
-	IssuerRimpeNegocioPopular IssuerRimpe = "negocio_popular"
+	IdentificationTypeCedula        IdentificationType = "cedula"
+	IdentificationTypeFinalConsumer IdentificationType = "final_consumer"
+	IdentificationTypeForeign       IdentificationType = "foreign"
+	IdentificationTypePassport      IdentificationType = "passport"
+	IdentificationTypeRUC           IdentificationType = "ruc"
 )
 
-// Valid indicates whether the value is a known member of the IssuerRimpe enum.
-func (e IssuerRimpe) Valid() bool {
+// Valid indicates whether the value is a known member of the IdentificationType enum.
+func (e IdentificationType) Valid() bool {
 	switch e {
-	case IssuerRimpeEmprendedor:
+	case IdentificationTypeCedula:
 		return true
-	case IssuerRimpeNegocioPopular:
+	case IdentificationTypeFinalConsumer:
+		return true
+	case IdentificationTypeForeign:
+		return true
+	case IdentificationTypePassport:
+		return true
+	case IdentificationTypeRUC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssuerRIMPE.
+const (
+	IssuerRIMPEEmprendedor    IssuerRIMPE = "emprendedor"
+	IssuerRIMPENegocioPopular IssuerRIMPE = "negocio_popular"
+)
+
+// Valid indicates whether the value is a known member of the IssuerRIMPE enum.
+func (e IssuerRIMPE) Valid() bool {
+	switch e {
+	case IssuerRIMPEEmprendedor:
+		return true
+	case IssuerRIMPENegocioPopular:
 		return true
 	default:
 		return false
@@ -451,24 +353,6 @@ func (e IssuerSMTPSource) Valid() bool {
 	}
 }
 
-// Defines values for IssuerProductionChangedEventMode.
-const (
-	IssuerProductionChangedEventModeLive IssuerProductionChangedEventMode = "live"
-	IssuerProductionChangedEventModeTest IssuerProductionChangedEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the IssuerProductionChangedEventMode enum.
-func (e IssuerProductionChangedEventMode) Valid() bool {
-	switch e {
-	case IssuerProductionChangedEventModeLive:
-		return true
-	case IssuerProductionChangedEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for IssuerProductionChangedEventType.
 const (
 	IssuerProductionChangedEventTypeIssuerProductionChanged IssuerProductionChangedEventType = "issuer.production_changed"
@@ -478,24 +362,6 @@ const (
 func (e IssuerProductionChangedEventType) Valid() bool {
 	switch e {
 	case IssuerProductionChangedEventTypeIssuerProductionChanged:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ItemOtherTaxInputTax.
-const (
-	ItemOtherTaxInputTaxIce    ItemOtherTaxInputTax = "ice"
-	ItemOtherTaxInputTaxIrbpnr ItemOtherTaxInputTax = "irbpnr"
-)
-
-// Valid indicates whether the value is a known member of the ItemOtherTaxInputTax enum.
-func (e ItemOtherTaxInputTax) Valid() bool {
-	switch e {
-	case ItemOtherTaxInputTaxIce:
-		return true
-	case ItemOtherTaxInputTaxIrbpnr:
 		return true
 	default:
 		return false
@@ -577,24 +443,6 @@ func (e LicenseExpiringDataThresholdDays) Valid() bool {
 	}
 }
 
-// Defines values for LicenseExpiringEventMode.
-const (
-	LicenseExpiringEventModeLive LicenseExpiringEventMode = "live"
-	LicenseExpiringEventModeTest LicenseExpiringEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the LicenseExpiringEventMode enum.
-func (e LicenseExpiringEventMode) Valid() bool {
-	switch e {
-	case LicenseExpiringEventModeLive:
-		return true
-	case LicenseExpiringEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for LicenseExpiringEventType.
 const (
 	LicenseExpiringEventTypeLicenseExpiring LicenseExpiringEventType = "license.expiring"
@@ -604,24 +452,6 @@ const (
 func (e LicenseExpiringEventType) Valid() bool {
 	switch e {
 	case LicenseExpiringEventTypeLicenseExpiring:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for LicenseGraceEventMode.
-const (
-	LicenseGraceEventModeLive LicenseGraceEventMode = "live"
-	LicenseGraceEventModeTest LicenseGraceEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the LicenseGraceEventMode enum.
-func (e LicenseGraceEventMode) Valid() bool {
-	switch e {
-	case LicenseGraceEventModeLive:
-		return true
-	case LicenseGraceEventModeTest:
 		return true
 	default:
 		return false
@@ -664,24 +494,6 @@ func (e LicenseQuotaDataThresholdPercent) Valid() bool {
 	}
 }
 
-// Defines values for LicenseQuotaEventMode.
-const (
-	LicenseQuotaEventModeLive LicenseQuotaEventMode = "live"
-	LicenseQuotaEventModeTest LicenseQuotaEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the LicenseQuotaEventMode enum.
-func (e LicenseQuotaEventMode) Valid() bool {
-	switch e {
-	case LicenseQuotaEventModeLive:
-		return true
-	case LicenseQuotaEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for LicenseQuotaEventType.
 const (
 	LicenseQuotaEventTypeLicenseQuotaThreshold LicenseQuotaEventType = "license.quota_threshold"
@@ -691,24 +503,6 @@ const (
 func (e LicenseQuotaEventType) Valid() bool {
 	switch e {
 	case LicenseQuotaEventTypeLicenseQuotaThreshold:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for LicenseStateEventMode.
-const (
-	LicenseStateEventModeLive LicenseStateEventMode = "live"
-	LicenseStateEventModeTest LicenseStateEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the LicenseStateEventMode enum.
-func (e LicenseStateEventMode) Valid() bool {
-	switch e {
-	case LicenseStateEventModeLive:
-		return true
-	case LicenseStateEventModeTest:
 		return true
 	default:
 		return false
@@ -733,18 +527,36 @@ func (e LicenseStateEventType) Valid() bool {
 	}
 }
 
-// Defines values for OtherTaxTotalTax.
+// Defines values for Mode.
 const (
-	OtherTaxTotalTaxIce    OtherTaxTotalTax = "ice"
-	OtherTaxTotalTaxIrbpnr OtherTaxTotalTax = "irbpnr"
+	ModeLive Mode = "live"
+	ModeTest Mode = "test"
 )
 
-// Valid indicates whether the value is a known member of the OtherTaxTotalTax enum.
-func (e OtherTaxTotalTax) Valid() bool {
+// Valid indicates whether the value is a known member of the Mode enum.
+func (e Mode) Valid() bool {
 	switch e {
-	case OtherTaxTotalTaxIce:
+	case ModeLive:
 		return true
-	case OtherTaxTotalTaxIrbpnr:
+	case ModeTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OtherTaxKind.
+const (
+	OtherTaxKindICE    OtherTaxKind = "ice"
+	OtherTaxKindIRBPNR OtherTaxKind = "irbpnr"
+)
+
+// Valid indicates whether the value is a known member of the OtherTaxKind enum.
+func (e OtherTaxKind) Valid() bool {
+	switch e {
+	case OtherTaxKindICE:
+		return true
+	case OtherTaxKindIRBPNR:
 		return true
 	default:
 		return false
@@ -799,36 +611,15 @@ func (e PurchaseSettlementReissueRequestType) Valid() bool {
 	}
 }
 
-// Defines values for ReceiptEnvironment.
+// Defines values for ReceiptEmailFailedEventType.
 const (
-	ReceiptEnvironmentProduccion ReceiptEnvironment = "produccion"
-	ReceiptEnvironmentPruebas    ReceiptEnvironment = "pruebas"
+	ReceiptEmailFailedEventTypeReceiptEmailFailed ReceiptEmailFailedEventType = "receipt.email_failed"
 )
 
-// Valid indicates whether the value is a known member of the ReceiptEnvironment enum.
-func (e ReceiptEnvironment) Valid() bool {
+// Valid indicates whether the value is a known member of the ReceiptEmailFailedEventType enum.
+func (e ReceiptEmailFailedEventType) Valid() bool {
 	switch e {
-	case ReceiptEnvironmentProduccion:
-		return true
-	case ReceiptEnvironmentPruebas:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiptMode.
-const (
-	ReceiptModeLive ReceiptMode = "live"
-	ReceiptModeTest ReceiptMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptMode enum.
-func (e ReceiptMode) Valid() bool {
-	switch e {
-	case ReceiptModeLive:
-		return true
-	case ReceiptModeTest:
+	case ReceiptEmailFailedEventTypeReceiptEmailFailed:
 		return true
 	default:
 		return false
@@ -859,93 +650,6 @@ func (e ReceiptStatus) Valid() bool {
 	}
 }
 
-// Defines values for ReceiptEmailFailedEventMode.
-const (
-	ReceiptEmailFailedEventModeLive ReceiptEmailFailedEventMode = "live"
-	ReceiptEmailFailedEventModeTest ReceiptEmailFailedEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptEmailFailedEventMode enum.
-func (e ReceiptEmailFailedEventMode) Valid() bool {
-	switch e {
-	case ReceiptEmailFailedEventModeLive:
-		return true
-	case ReceiptEmailFailedEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiptEmailFailedEventType.
-const (
-	ReceiptEmailFailedEventTypeReceiptEmailFailed ReceiptEmailFailedEventType = "receipt.email_failed"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptEmailFailedEventType enum.
-func (e ReceiptEmailFailedEventType) Valid() bool {
-	switch e {
-	case ReceiptEmailFailedEventTypeReceiptEmailFailed:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiptPreviewEnvironment.
-const (
-	ReceiptPreviewEnvironmentProduccion ReceiptPreviewEnvironment = "produccion"
-	ReceiptPreviewEnvironmentPruebas    ReceiptPreviewEnvironment = "pruebas"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptPreviewEnvironment enum.
-func (e ReceiptPreviewEnvironment) Valid() bool {
-	switch e {
-	case ReceiptPreviewEnvironmentProduccion:
-		return true
-	case ReceiptPreviewEnvironmentPruebas:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiptPreviewMode.
-const (
-	ReceiptPreviewModeLive ReceiptPreviewMode = "live"
-	ReceiptPreviewModeTest ReceiptPreviewMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptPreviewMode enum.
-func (e ReceiptPreviewMode) Valid() bool {
-	switch e {
-	case ReceiptPreviewModeLive:
-		return true
-	case ReceiptPreviewModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiptStatusEventMode.
-const (
-	ReceiptStatusEventModeLive ReceiptStatusEventMode = "live"
-	ReceiptStatusEventModeTest ReceiptStatusEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the ReceiptStatusEventMode enum.
-func (e ReceiptStatusEventMode) Valid() bool {
-	switch e {
-	case ReceiptStatusEventModeLive:
-		return true
-	case ReceiptStatusEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ReceiptStatusEventType.
 const (
 	ReceiptStatusEventTypeReceiptAuthorized     ReceiptStatusEventType = "receipt.authorized"
@@ -964,6 +668,36 @@ func (e ReceiptStatusEventType) Valid() bool {
 	case ReceiptStatusEventTypeReceiptNeedsAttention:
 		return true
 	case ReceiptStatusEventTypeReceiptRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceiptType.
+const (
+	ReceiptTypeCreditNote         ReceiptType = "credit_note"
+	ReceiptTypeDebitNote          ReceiptType = "debit_note"
+	ReceiptTypeDeliveryGuide      ReceiptType = "delivery_guide"
+	ReceiptTypeInvoice            ReceiptType = "invoice"
+	ReceiptTypePurchaseSettlement ReceiptType = "purchase_settlement"
+	ReceiptTypeWithholding        ReceiptType = "withholding"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptType enum.
+func (e ReceiptType) Valid() bool {
+	switch e {
+	case ReceiptTypeCreditNote:
+		return true
+	case ReceiptTypeDebitNote:
+		return true
+	case ReceiptTypeDeliveryGuide:
+		return true
+	case ReceiptTypeInvoice:
+		return true
+	case ReceiptTypePurchaseSettlement:
+		return true
+	case ReceiptTypeWithholding:
 		return true
 	default:
 		return false
@@ -1027,54 +761,18 @@ func (e ReissueRequestType) Valid() bool {
 	}
 }
 
-// Defines values for SMTPSettingsAuth.
+// Defines values for SMTPAuth.
 const (
-	SMTPSettingsAuthOauth2   SMTPSettingsAuth = "oauth2"
-	SMTPSettingsAuthPassword SMTPSettingsAuth = "password"
+	SMTPAuthOAuth2   SMTPAuth = "oauth2"
+	SMTPAuthPassword SMTPAuth = "password"
 )
 
-// Valid indicates whether the value is a known member of the SMTPSettingsAuth enum.
-func (e SMTPSettingsAuth) Valid() bool {
+// Valid indicates whether the value is a known member of the SMTPAuth enum.
+func (e SMTPAuth) Valid() bool {
 	switch e {
-	case SMTPSettingsAuthOauth2:
+	case SMTPAuthOAuth2:
 		return true
-	case SMTPSettingsAuthPassword:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SMTPSettingsMode.
-const (
-	SMTPSettingsModeLive SMTPSettingsMode = "live"
-	SMTPSettingsModeTest SMTPSettingsMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the SMTPSettingsMode enum.
-func (e SMTPSettingsMode) Valid() bool {
-	switch e {
-	case SMTPSettingsModeLive:
-		return true
-	case SMTPSettingsModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SMTPSettingsScope.
-const (
-	SMTPSettingsScopeAccount SMTPSettingsScope = "account"
-	SMTPSettingsScopeIssuer  SMTPSettingsScope = "issuer"
-)
-
-// Valid indicates whether the value is a known member of the SMTPSettingsScope enum.
-func (e SMTPSettingsScope) Valid() bool {
-	switch e {
-	case SMTPSettingsScopeAccount:
-		return true
-	case SMTPSettingsScopeIssuer:
+	case SMTPAuthPassword:
 		return true
 	default:
 		return false
@@ -1093,24 +791,6 @@ func (e SMTPSettingsSecurity) Valid() bool {
 	case SMTPSettingsSecurityStarttls:
 		return true
 	case SMTPSettingsSecurityTLS:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SMTPSettingsRequestAuth.
-const (
-	SMTPSettingsRequestAuthOauth2   SMTPSettingsRequestAuth = "oauth2"
-	SMTPSettingsRequestAuthPassword SMTPSettingsRequestAuth = "password"
-)
-
-// Valid indicates whether the value is a known member of the SMTPSettingsRequestAuth enum.
-func (e SMTPSettingsRequestAuth) Valid() bool {
-	switch e {
-	case SMTPSettingsRequestAuthOauth2:
-		return true
-	case SMTPSettingsRequestAuthPassword:
 		return true
 	default:
 		return false
@@ -1171,42 +851,18 @@ func (e SMTPTestResultStatus) Valid() bool {
 	}
 }
 
-// Defines values for ServiceStatusEnvironment.
+// Defines values for SettingsScope.
 const (
-	ServiceStatusEnvironmentProduccion ServiceStatusEnvironment = "produccion"
-	ServiceStatusEnvironmentPruebas    ServiceStatusEnvironment = "pruebas"
+	SettingsScopeAccount SettingsScope = "account"
+	SettingsScopeIssuer  SettingsScope = "issuer"
 )
 
-// Valid indicates whether the value is a known member of the ServiceStatusEnvironment enum.
-func (e ServiceStatusEnvironment) Valid() bool {
+// Valid indicates whether the value is a known member of the SettingsScope enum.
+func (e SettingsScope) Valid() bool {
 	switch e {
-	case ServiceStatusEnvironmentProduccion:
+	case SettingsScopeAccount:
 		return true
-	case ServiceStatusEnvironmentPruebas:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SettlementSupplierInputIDType.
-const (
-	SettlementSupplierInputIDTypeCedula        SettlementSupplierInputIDType = "cedula"
-	SettlementSupplierInputIDTypeFinalConsumer SettlementSupplierInputIDType = "final_consumer"
-	SettlementSupplierInputIDTypePassport      SettlementSupplierInputIDType = "passport"
-	SettlementSupplierInputIDTypeRUC           SettlementSupplierInputIDType = "ruc"
-)
-
-// Valid indicates whether the value is a known member of the SettlementSupplierInputIDType enum.
-func (e SettlementSupplierInputIDType) Valid() bool {
-	switch e {
-	case SettlementSupplierInputIDTypeCedula:
-		return true
-	case SettlementSupplierInputIDTypeFinalConsumer:
-		return true
-	case SettlementSupplierInputIDTypePassport:
-		return true
-	case SettlementSupplierInputIDTypeRUC:
+	case SettingsScopeIssuer:
 		return true
 	default:
 		return false
@@ -1237,66 +893,45 @@ func (e SRIAuthorizationLookupStatus) Valid() bool {
 	}
 }
 
-// Defines values for SRIServiceStatesAuthorization.
+// Defines values for SRIServiceState.
 const (
-	SRIServiceStatesAuthorizationDegraded    SRIServiceStatesAuthorization = "degraded"
-	SRIServiceStatesAuthorizationDown        SRIServiceStatesAuthorization = "down"
-	SRIServiceStatesAuthorizationOperational SRIServiceStatesAuthorization = "operational"
+	SRIServiceStateDegraded    SRIServiceState = "degraded"
+	SRIServiceStateDown        SRIServiceState = "down"
+	SRIServiceStateOperational SRIServiceState = "operational"
 )
 
-// Valid indicates whether the value is a known member of the SRIServiceStatesAuthorization enum.
-func (e SRIServiceStatesAuthorization) Valid() bool {
+// Valid indicates whether the value is a known member of the SRIServiceState enum.
+func (e SRIServiceState) Valid() bool {
 	switch e {
-	case SRIServiceStatesAuthorizationDegraded:
+	case SRIServiceStateDegraded:
 		return true
-	case SRIServiceStatesAuthorizationDown:
+	case SRIServiceStateDown:
 		return true
-	case SRIServiceStatesAuthorizationOperational:
+	case SRIServiceStateOperational:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for SRIServiceStatesReception.
+// Defines values for SupplierIdentificationType.
 const (
-	SRIServiceStatesReceptionDegraded    SRIServiceStatesReception = "degraded"
-	SRIServiceStatesReceptionDown        SRIServiceStatesReception = "down"
-	SRIServiceStatesReceptionOperational SRIServiceStatesReception = "operational"
+	SupplierIdentificationTypeCedula        SupplierIdentificationType = "cedula"
+	SupplierIdentificationTypeFinalConsumer SupplierIdentificationType = "final_consumer"
+	SupplierIdentificationTypePassport      SupplierIdentificationType = "passport"
+	SupplierIdentificationTypeRUC           SupplierIdentificationType = "ruc"
 )
 
-// Valid indicates whether the value is a known member of the SRIServiceStatesReception enum.
-func (e SRIServiceStatesReception) Valid() bool {
+// Valid indicates whether the value is a known member of the SupplierIdentificationType enum.
+func (e SupplierIdentificationType) Valid() bool {
 	switch e {
-	case SRIServiceStatesReceptionDegraded:
+	case SupplierIdentificationTypeCedula:
 		return true
-	case SRIServiceStatesReceptionDown:
+	case SupplierIdentificationTypeFinalConsumer:
 		return true
-	case SRIServiceStatesReceptionOperational:
+	case SupplierIdentificationTypePassport:
 		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SupplierInputIDType.
-const (
-	SupplierInputIDTypeCedula        SupplierInputIDType = "cedula"
-	SupplierInputIDTypeFinalConsumer SupplierInputIDType = "final_consumer"
-	SupplierInputIDTypePassport      SupplierInputIDType = "passport"
-	SupplierInputIDTypeRUC           SupplierInputIDType = "ruc"
-)
-
-// Valid indicates whether the value is a known member of the SupplierInputIDType enum.
-func (e SupplierInputIDType) Valid() bool {
-	switch e {
-	case SupplierInputIDTypeCedula:
-		return true
-	case SupplierInputIDTypeFinalConsumer:
-		return true
-	case SupplierInputIDTypePassport:
-		return true
-	case SupplierInputIDTypeRUC:
+	case SupplierIdentificationTypeRUC:
 		return true
 	default:
 		return false
@@ -1342,90 +977,21 @@ func (e SupportInputDocType) Valid() bool {
 	}
 }
 
-// Defines values for SupportTaxBodyTax.
+// Defines values for SupportTaxKind.
 const (
-	SupportTaxBodyTaxIVA    SupportTaxBodyTax = "iva"
-	SupportTaxBodyTaxIce    SupportTaxBodyTax = "ice"
-	SupportTaxBodyTaxIrbpnr SupportTaxBodyTax = "irbpnr"
+	SupportTaxKindICE    SupportTaxKind = "ice"
+	SupportTaxKindIRBPNR SupportTaxKind = "irbpnr"
+	SupportTaxKindIVA    SupportTaxKind = "iva"
 )
 
-// Valid indicates whether the value is a known member of the SupportTaxBodyTax enum.
-func (e SupportTaxBodyTax) Valid() bool {
+// Valid indicates whether the value is a known member of the SupportTaxKind enum.
+func (e SupportTaxKind) Valid() bool {
 	switch e {
-	case SupportTaxBodyTaxIVA:
+	case SupportTaxKindICE:
 		return true
-	case SupportTaxBodyTaxIce:
+	case SupportTaxKindIRBPNR:
 		return true
-	case SupportTaxBodyTaxIrbpnr:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SupportTaxInputTax.
-const (
-	SupportTaxInputTaxIVA    SupportTaxInputTax = "iva"
-	SupportTaxInputTaxIce    SupportTaxInputTax = "ice"
-	SupportTaxInputTaxIrbpnr SupportTaxInputTax = "irbpnr"
-)
-
-// Valid indicates whether the value is a known member of the SupportTaxInputTax enum.
-func (e SupportTaxInputTax) Valid() bool {
-	switch e {
-	case SupportTaxInputTaxIVA:
-		return true
-	case SupportTaxInputTaxIce:
-		return true
-	case SupportTaxInputTaxIrbpnr:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for UsageEnvironment.
-const (
-	UsageEnvironmentProduccion UsageEnvironment = "produccion"
-	UsageEnvironmentPruebas    UsageEnvironment = "pruebas"
-)
-
-// Valid indicates whether the value is a known member of the UsageEnvironment enum.
-func (e UsageEnvironment) Valid() bool {
-	switch e {
-	case UsageEnvironmentProduccion:
-		return true
-	case UsageEnvironmentPruebas:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for UsageRowType.
-const (
-	UsageRowTypeCreditNote         UsageRowType = "credit_note"
-	UsageRowTypeDebitNote          UsageRowType = "debit_note"
-	UsageRowTypeDeliveryGuide      UsageRowType = "delivery_guide"
-	UsageRowTypeInvoice            UsageRowType = "invoice"
-	UsageRowTypePurchaseSettlement UsageRowType = "purchase_settlement"
-	UsageRowTypeWithholding        UsageRowType = "withholding"
-)
-
-// Valid indicates whether the value is a known member of the UsageRowType enum.
-func (e UsageRowType) Valid() bool {
-	switch e {
-	case UsageRowTypeCreditNote:
-		return true
-	case UsageRowTypeDebitNote:
-		return true
-	case UsageRowTypeDeliveryGuide:
-		return true
-	case UsageRowTypeInvoice:
-		return true
-	case UsageRowTypePurchaseSettlement:
-		return true
-	case UsageRowTypeWithholding:
+	case SupportTaxKindIVA:
 		return true
 	default:
 		return false
@@ -1480,60 +1046,6 @@ func (e WebhookDeliveryStatus) Valid() bool {
 	}
 }
 
-// Defines values for WebhookEndpointMode.
-const (
-	WebhookEndpointModeLive WebhookEndpointMode = "live"
-	WebhookEndpointModeTest WebhookEndpointMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the WebhookEndpointMode enum.
-func (e WebhookEndpointMode) Valid() bool {
-	switch e {
-	case WebhookEndpointModeLive:
-		return true
-	case WebhookEndpointModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WebhookEndpointCreatedMode.
-const (
-	WebhookEndpointCreatedModeLive WebhookEndpointCreatedMode = "live"
-	WebhookEndpointCreatedModeTest WebhookEndpointCreatedMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the WebhookEndpointCreatedMode enum.
-func (e WebhookEndpointCreatedMode) Valid() bool {
-	switch e {
-	case WebhookEndpointCreatedModeLive:
-		return true
-	case WebhookEndpointCreatedModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WebhookTestEventMode.
-const (
-	WebhookTestEventModeLive WebhookTestEventMode = "live"
-	WebhookTestEventModeTest WebhookTestEventMode = "test"
-)
-
-// Valid indicates whether the value is a known member of the WebhookTestEventMode enum.
-func (e WebhookTestEventMode) Valid() bool {
-	switch e {
-	case WebhookTestEventModeLive:
-		return true
-	case WebhookTestEventModeTest:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for WebhookTestEventType.
 const (
 	WebhookTestEventTypeWebhookTest WebhookTestEventType = "webhook.test"
@@ -1576,60 +1088,6 @@ const (
 func (e WithholdingReissueRequestType) Valid() bool {
 	switch e {
 	case WithholdingReissueRequestTypeWithholding:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ListReceiptsParamsType.
-const (
-	ListReceiptsParamsTypeCreditNote         ListReceiptsParamsType = "credit_note"
-	ListReceiptsParamsTypeDebitNote          ListReceiptsParamsType = "debit_note"
-	ListReceiptsParamsTypeDeliveryGuide      ListReceiptsParamsType = "delivery_guide"
-	ListReceiptsParamsTypeInvoice            ListReceiptsParamsType = "invoice"
-	ListReceiptsParamsTypePurchaseSettlement ListReceiptsParamsType = "purchase_settlement"
-	ListReceiptsParamsTypeWithholding        ListReceiptsParamsType = "withholding"
-)
-
-// Valid indicates whether the value is a known member of the ListReceiptsParamsType enum.
-func (e ListReceiptsParamsType) Valid() bool {
-	switch e {
-	case ListReceiptsParamsTypeCreditNote:
-		return true
-	case ListReceiptsParamsTypeDebitNote:
-		return true
-	case ListReceiptsParamsTypeDeliveryGuide:
-		return true
-	case ListReceiptsParamsTypeInvoice:
-		return true
-	case ListReceiptsParamsTypePurchaseSettlement:
-		return true
-	case ListReceiptsParamsTypeWithholding:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ListReceiptsParamsStatus.
-const (
-	ListReceiptsParamsStatusAuthorized ListReceiptsParamsStatus = "authorized"
-	ListReceiptsParamsStatusPending    ListReceiptsParamsStatus = "pending"
-	ListReceiptsParamsStatusRejected   ListReceiptsParamsStatus = "rejected"
-	ListReceiptsParamsStatusSent       ListReceiptsParamsStatus = "sent"
-)
-
-// Valid indicates whether the value is a known member of the ListReceiptsParamsStatus enum.
-func (e ListReceiptsParamsStatus) Valid() bool {
-	switch e {
-	case ListReceiptsParamsStatusAuthorized:
-		return true
-	case ListReceiptsParamsStatusPending:
-		return true
-	case ListReceiptsParamsStatusRejected:
-		return true
-	case ListReceiptsParamsStatusSent:
 		return true
 	default:
 		return false
@@ -1688,16 +1146,13 @@ type BuyerInput struct {
 	// ID Número de identificación.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación.
-	IDType BuyerInputIDType `json:"id_type"`
+	// IDType Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+	IDType IdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres.
 	Name  string  `json:"name"`
 	Phone *string `json:"phone,omitempty"`
 }
-
-// BuyerInputIDType Tipo de identificación.
-type BuyerInputIDType string
 
 // CatalogEntry defines model for CatalogEntry.
 type CatalogEntry struct {
@@ -1742,8 +1197,10 @@ type CertificateChangedEvent struct {
 	Data      CertificateChangedData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                      `json:"id"`
-	Mode CertificateChangedEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -1752,9 +1209,6 @@ type CertificateChangedEvent struct {
 	Type                 CertificateChangedEventType `json:"type"`
 	AdditionalProperties map[string]any              `json:"-"`
 }
-
-// CertificateChangedEventMode defines model for CertificateChangedEvent.Mode.
-type CertificateChangedEventMode string
 
 // CertificateChangedEventType issuer.certificate_changed: la firma electrónica de un emisor se subió, se reemplazó o se quitó. Si usted no la cambió, trate su clave de API como comprometida.
 type CertificateChangedEventType string
@@ -1777,17 +1231,16 @@ type CertificateExpiringEvent struct {
 	Data      CertificateEventData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                       `json:"id"`
-	Mode CertificateExpiringEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence             int64                        `json:"sequence"`
 	Type                 CertificateExpiringEventType `json:"type"`
 	AdditionalProperties map[string]any               `json:"-"`
 }
-
-// CertificateExpiringEventMode defines model for CertificateExpiringEvent.Mode.
-type CertificateExpiringEventMode string
 
 // CertificateExpiringEventType defines model for CertificateExpiringEvent.Type.
 type CertificateExpiringEventType string
@@ -1828,7 +1281,7 @@ type CreditNoteItemInput struct {
 	Description *string `json:"description,omitempty"`
 
 	// Details Hasta 3 detalles adicionales del ítem.
-	Details *[]ItemDetailInput `json:"details,omitempty"`
+	Details []ItemDetailInput `json:"details,omitempty"`
 
 	// Discount Descuento, como texto decimal; 0 si falta. Una cadena vacía no es válida.
 	Discount *decimal.Decimal `json:"discount,omitempty"`
@@ -1837,7 +1290,7 @@ type CreditNoteItemInput struct {
 	InvoiceLine *int64 `json:"invoice_line,omitempty"`
 
 	// OtherTaxes ICE e IRBPNR del ítem: como mucho uno de cada uno. Sobre una factura de Eidos deben ser los de su línea (mismo tax, code y rate); base y valor los fija quien emite.
-	OtherTaxes *[]ItemOtherTaxInput `json:"other_taxes,omitempty"`
+	OtherTaxes []ItemOtherTaxInput `json:"other_taxes,omitempty"`
 
 	// Quantity Cantidad, como texto decimal.
 	Quantity decimal.Decimal `json:"quantity"`
@@ -1848,23 +1301,23 @@ type CreditNoteItemInput struct {
 	// UnitPrice Precio unitario, como texto decimal.
 	UnitPrice decimal.Decimal `json:"unit_price"`
 
-	// VatCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
-	VatCode *string `json:"vat_code,omitempty"`
+	// VATCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
+	VATCode *string `json:"vat_code,omitempty"`
 }
 
 // CreditNoteReissueRequest defines model for CreditNoteReissueRequest.
 type CreditNoteReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Buyer            *BuyerInput             `json:"buyer,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Buyer            *BuyerInput            `json:"buyer,omitempty"`
 
 	// ExpectedTotal Total esperado, como texto decimal; si no coincide, 422 total_mismatch.
 	ExpectedTotal *decimal.Decimal `json:"expected_total,omitempty"`
 
 	// InvoiceID Solo puede repetir la factura de la nota; cambiarla es 422 modified_document_immutable.
-	InvoiceID *string                `json:"invoice_id,omitempty"`
-	Items     *[]CreditNoteItemInput `json:"items,omitempty"`
-	Metadata  *map[string]string     `json:"metadata,omitempty"`
+	InvoiceID *string               `json:"invoice_id,omitempty"`
+	Items     []CreditNoteItemInput `json:"items,omitempty"`
+	Metadata  map[string]string     `json:"metadata,omitempty"`
 
 	// ModifiedDocument Solo puede repetir la factura de otro sistema de la nota.
 	ModifiedDocument *ModifiedDocumentInput `json:"modified_document,omitempty"`
@@ -1886,7 +1339,7 @@ type CreditNoteReissueRequestType string
 // CreditNoteRequest defines model for CreditNoteRequest.
 type CreditNoteRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
 
 	// Buyer No se envía con invoice_id: sale de la factura.
 	Buyer         *BuyerInput        `json:"buyer,omitempty"`
@@ -1902,8 +1355,8 @@ type CreditNoteRequest struct {
 	IssuerID string `json:"issuer_id"`
 
 	// Items Sin items con invoice_id, la nota es por el total de la factura.
-	Items    *[]CreditNoteItemInput `json:"items,omitempty"`
-	Metadata *map[string]string     `json:"metadata,omitempty"`
+	Items    []CreditNoteItemInput `json:"items,omitempty"`
+	Metadata map[string]string     `json:"metadata,omitempty"`
 
 	// ModifiedDocument Una factura de otro sistema; exige buyer e items. Excluyente con invoice_id.
 	ModifiedDocument *ModifiedDocumentInput `json:"modified_document,omitempty"`
@@ -1927,15 +1380,15 @@ type DebitNoteBody struct {
 // DebitNoteReissueRequest defines model for DebitNoteReissueRequest.
 type DebitNoteReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Buyer            *BuyerInput             `json:"buyer,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Buyer            *BuyerInput            `json:"buyer,omitempty"`
 
 	// ExpectedTotal Total esperado, como texto decimal; si no coincide, 422 total_mismatch.
 	ExpectedTotal *decimal.Decimal `json:"expected_total,omitempty"`
 
 	// InvoiceID Solo puede repetir la factura de la nota; cambiarla es 422 modified_document_immutable.
-	InvoiceID *string            `json:"invoice_id,omitempty"`
-	Metadata  *map[string]string `json:"metadata,omitempty"`
+	InvoiceID *string           `json:"invoice_id,omitempty"`
+	Metadata  map[string]string `json:"metadata,omitempty"`
 
 	// ModifiedDocument Solo puede repetir la factura de otro sistema de la nota.
 	ModifiedDocument *ModifiedDocumentInput `json:"modified_document,omitempty"`
@@ -1958,7 +1411,7 @@ type DebitNoteReissueRequestType string
 // DebitNoteRequest defines model for DebitNoteRequest.
 type DebitNoteRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
 
 	// Buyer No se envía con invoice_id: sale de la factura.
 	Buyer         *BuyerInput        `json:"buyer,omitempty"`
@@ -1971,8 +1424,8 @@ type DebitNoteRequest struct {
 	InvoiceID *string `json:"invoice_id,omitempty"`
 
 	// IssuerID Identificador del emisor (iss_...).
-	IssuerID string             `json:"issuer_id"`
-	Metadata *map[string]string `json:"metadata,omitempty"`
+	IssuerID string            `json:"issuer_id"`
+	Metadata map[string]string `json:"metadata,omitempty"`
 
 	// ModifiedDocument Una factura de otro sistema; exige buyer. Excluyente con invoice_id.
 	ModifiedDocument *ModifiedDocumentInput `json:"modified_document,omitempty"`
@@ -1997,16 +1450,16 @@ type DebitReasonInput struct {
 	// TaxRate Porcentaje de IVA (entero). Solo, admite 0 o 15; para las otras tarifas use vat_code.
 	TaxRate *int64 `json:"tax_rate,omitempty"`
 
-	// VatCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
-	VatCode *string `json:"vat_code,omitempty"`
+	// VATCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
+	VATCode *string `json:"vat_code,omitempty"`
 }
 
 // DeliveryGuideReissueRequest defines model for DeliveryGuideReissueRequest.
 type DeliveryGuideReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Carrier          GuideCarrierInput       `json:"carrier"`
-	Metadata         *map[string]string      `json:"metadata,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Carrier          GuideCarrierInput      `json:"carrier"`
+	Metadata         map[string]string      `json:"metadata,omitempty"`
 
 	// Origin Dirección de partida.
 	Origin string `json:"origin"`
@@ -2024,10 +1477,10 @@ type DeliveryGuideReissueRequest struct {
 	SendEmail *bool `json:"send_email,omitempty"`
 
 	// TransportEnd Fin del traslado (AAAA-MM-DD): no puede ser anterior al inicio.
-	TransportEnd string `json:"transport_end"`
+	TransportEnd date.Date `json:"transport_end"`
 
 	// TransportStart Inicio del traslado (AAAA-MM-DD): no puede ser anterior a la fecha de emisión del comprobante.
-	TransportStart string `json:"transport_start"`
+	TransportStart date.Date `json:"transport_start"`
 
 	// Type Tipo del comprobante que se re-emite: delivery_guide. Debe ser el del comprobante; si se omite, se toma el del comprobante.
 	Type DeliveryGuideReissueRequestType `json:"type"`
@@ -2039,13 +1492,13 @@ type DeliveryGuideReissueRequestType string
 // DeliveryGuideRequest defines model for DeliveryGuideRequest.
 type DeliveryGuideRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Carrier          GuideCarrierInput       `json:"carrier"`
-	EmissionPoint    EmissionPointInput      `json:"emission_point"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Carrier          GuideCarrierInput      `json:"carrier"`
+	EmissionPoint    EmissionPointInput     `json:"emission_point"`
 
 	// IssuerID Identificador del emisor (iss_...).
-	IssuerID string             `json:"issuer_id"`
-	Metadata *map[string]string `json:"metadata,omitempty"`
+	IssuerID string            `json:"issuer_id"`
+	Metadata map[string]string `json:"metadata,omitempty"`
 
 	// Origin Dirección de partida.
 	Origin string `json:"origin"`
@@ -2063,10 +1516,10 @@ type DeliveryGuideRequest struct {
 	SendEmail *bool `json:"send_email,omitempty"`
 
 	// TransportEnd Fin del traslado (AAAA-MM-DD): no puede ser anterior al inicio.
-	TransportEnd string `json:"transport_end"`
+	TransportEnd date.Date `json:"transport_end"`
 
 	// TransportStart Inicio del traslado (AAAA-MM-DD): no puede ser anterior a la fecha de emisión.
-	TransportStart string `json:"transport_start"`
+	TransportStart date.Date `json:"transport_start"`
 }
 
 // EidosStates defines model for EidosStates.
@@ -2130,25 +1583,19 @@ type EmailTemplate struct {
 	IssuerID  *string   `json:"issuer_id"`
 
 	// Mode Modo de la clave.
-	Mode EmailTemplateMode `json:"mode"`
+	Mode Mode `json:"mode"`
 
 	// Preview La plantilla armada con datos de muestra fijos y ficticios, tal como la vería el comprador.
 	Preview EmailTemplatePreview `json:"preview"`
 
-	// Scope issuer si es la plantilla de un emisor; account si es la de la cuenta.
-	Scope   EmailTemplateScope `json:"scope"`
-	Subject string             `json:"subject"`
+	// Scope Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+	Scope   SettingsScope `json:"scope"`
+	Subject string        `json:"subject"`
 
 	// UpdatedAt Con la hora de Ecuador (-05:00).
 	UpdatedAt            time.Time      `json:"updated_at"`
 	AdditionalProperties map[string]any `json:"-"`
 }
-
-// EmailTemplateMode Modo de la clave.
-type EmailTemplateMode string
-
-// EmailTemplateScope issuer si es la plantilla de un emisor; account si es la de la cuenta.
-type EmailTemplateScope string
 
 // EmailTemplatePreview defines model for EmailTemplatePreview.
 type EmailTemplatePreview struct {
@@ -2207,6 +1654,9 @@ type EmissionPointUpdateRequest struct {
 	LastIssued *LastIssuedNumbers `json:"last_issued,omitempty"`
 }
 
+// Environment Ambiente del SRI: pruebas o produccion.
+type Environment string
+
 // EventCertificate defines model for EventCertificate.
 type EventCertificate struct {
 	// NotAfter Vencimiento, con la hora de Ecuador (-05:00).
@@ -2245,8 +1695,10 @@ type EventObject struct {
 	Data any `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string          `json:"id"`
-	Mode EventObjectMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence             int64           `json:"sequence"`
@@ -2254,9 +1706,6 @@ type EventObject struct {
 	AdditionalProperties map[string]any  `json:"-"`
 	union                json.RawMessage
 }
-
-// EventObjectMode defines model for EventObject.Mode.
-type EventObjectMode string
 
 // EventObjectType defines model for EventObject.Type.
 type EventObjectType string
@@ -2370,7 +1819,7 @@ type GuideSupportInput struct {
 	Authorization *string `json:"authorization,omitempty"`
 
 	// Date Fecha de la factura de sustento (AAAA-MM-DD).
-	Date string `json:"date"`
+	Date date.Date `json:"date"`
 
 	// Number Número de la factura de sustento, con la forma 001-001-000000123.
 	Number string `json:"number"`
@@ -2390,12 +1839,9 @@ type IdentificationRequest struct {
 	// ID Número de identificación a validar.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación.
-	IDType IdentificationRequestIDType `json:"id_type"`
+	// IDType Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+	IDType IdentificationType `json:"id_type"`
 }
-
-// IdentificationRequestIDType Tipo de identificación.
-type IdentificationRequestIDType string
 
 // IdentificationResult defines model for IdentificationResult.
 type IdentificationResult struct {
@@ -2408,11 +1854,14 @@ type IdentificationResult struct {
 // IdentificationResultCode Motivo; ausente cuando es válida.
 type IdentificationResultCode string
 
+// IdentificationType Tipo de identificación del comprador: ruc, cedula, passport, final_consumer o foreign.
+type IdentificationType string
+
 // InvoiceRequest Examples: {"buyer":{"address":"Calle de Prueba 100, Miami","id":"EXT-12345","id_type":"foreign","name":"COMPRADOR DE PRUEBA LLC"},"delivery_guide":"001-001-000000123","emission_point":{"establishment":"001","point":"001"},"expected_total":"103.00","export":{"destination_country":"110","destination_port":"MIAMI","freight":"2.00","incoterm":"FOB","incoterm_place":"GUAYAQUIL","insurance":"1.00","loading_port":"GUAYAQUIL","origin_country":"593","total_incoterm":"FOB"},"issuer_id":"iss_01m8mfywfsem2s71q3m3fyhjb5","items":[{"code":"TRB-001","description":"Corona de zirconio","quantity":"1","unit_price":"100.00","vat_code":"0"}],"payments":[{"amount":"103.00","method":"20"}],"reference":"exp-2026-0001"}, {"buyer":{"id":"1790000002001","id_type":"ruc","name":"CLÍNICA DE PRUEBA S.A."},"emission_point":{"establishment":"001","point":"001"},"issuer_id":"iss_01m8mfywfsem2s71q3m3fyhjb5","items":[{"description":"Reembolso de gastos","quantity":"1","unit_price":"11.50","vat_code":"0"}],"payments":[{"amount":"11.50","method":"20"}],"reference":"reem-2026-0001","reimbursements":[{"authorization":"1111111111111111111111111111111111111111111111111","country":"593","date":"2026-12-05","doc_type":"01","number":"001-001-000000045","supplier":{"id":"1790000003001","id_type":"ruc"},"supplier_kind":"company","taxes":[{"amount":"1.50","base":"10.00","code":"4","tax":"iva"}]}]}
 type InvoiceRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Buyer            BuyerInput              `json:"buyer"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Buyer            BuyerInput             `json:"buyer"`
 
 	// DeliveryGuide Número de la guía de remisión de la factura, con la forma 001-001-000000123. Es solo texto: Eidos no lo enlaza con ninguna guía.
 	DeliveryGuide *string            `json:"delivery_guide,omitempty"`
@@ -2425,17 +1874,17 @@ type InvoiceRequest struct {
 	Export *ExportInput `json:"export,omitempty"`
 
 	// IssuerID Identificador del emisor (iss_...).
-	IssuerID string             `json:"issuer_id"`
-	Items    []ItemInput        `json:"items"`
-	Metadata *map[string]string `json:"metadata,omitempty"`
-	Payments []PaymentInput     `json:"payments"`
+	IssuerID string            `json:"issuer_id"`
+	Items    []ItemInput       `json:"items"`
+	Metadata map[string]string `json:"metadata,omitempty"`
+	Payments []PaymentInput    `json:"payments"`
 
 	// Reference Referencia única por emisor y ambiente.
 	Reference *string `json:"reference,omitempty"`
 
 	// Reimbursements Comprobantes de reembolso (hasta 100). No cambian el total ni los pagos. El país de pago usa los códigos de la tabla 25 del SRI.
-	Reimbursements *[]ReimbursementInput `json:"reimbursements,omitempty"`
-	SendEmail      *bool                 `json:"send_email,omitempty"`
+	Reimbursements []ReimbursementInput `json:"reimbursements,omitempty"`
+	SendEmail      *bool                `json:"send_email,omitempty"`
 
 	// Tip Propina, como texto decimal: no negativa, hasta 2 decimales y hasta el 10 % del subtotal. Entra en el total y en lo que deben sumar los pagos.
 	Tip *decimal.Decimal `json:"tip,omitempty"`
@@ -2465,8 +1914,8 @@ type Issuer struct {
 	ProductionValidUntil *time.Time `json:"production_valid_until"`
 	ReplyToEmail         string     `json:"reply_to_email"`
 
-	// Rimpe Régimen RIMPE; ausente si no aplica.
-	Rimpe *IssuerRimpe `json:"rimpe,omitempty"`
+	// RIMPE Régimen RIMPE; ausente si no aplica.
+	RIMPE *IssuerRIMPE `json:"rimpe,omitempty"`
 	RUC   string       `json:"ruc"`
 
 	// SMTPSource La configuración SMTP que usaría hoy un correo de este emisor en el modo de la clave: la propia (issuer), la de la cuenta (account) o ninguna (none).
@@ -2477,8 +1926,8 @@ type Issuer struct {
 	AdditionalProperties       map[string]any   `json:"-"`
 }
 
-// IssuerRimpe Régimen RIMPE; ausente si no aplica.
-type IssuerRimpe string
+// IssuerRIMPE Régimen RIMPE; ausente si no aplica.
+type IssuerRIMPE string
 
 // IssuerSMTPSource La configuración SMTP que usaría hoy un correo de este emisor en el modo de la clave: la propia (issuer), la de la cuenta (account) o ninguna (none).
 type IssuerSMTPSource string
@@ -2512,8 +1961,8 @@ type IssuerCreateRequest struct {
 	// ReplyToEmail Correo de respuesta de los comprobantes enviados, con formato de correo y hasta 254 caracteres.
 	ReplyToEmail *string `json:"reply_to_email,omitempty"`
 
-	// Rimpe Régimen RIMPE: emprendedor o negocio_popular; ausente si no aplica.
-	Rimpe *string `json:"rimpe,omitempty"`
+	// RIMPE Régimen RIMPE: emprendedor o negocio_popular; ausente si no aplica.
+	RIMPE *string `json:"rimpe,omitempty"`
 
 	// RUC RUC del emisor: 13 dígitos, provincia válida y terminando en 001. No cambia nunca.
 	RUC string `json:"ruc"`
@@ -2557,8 +2006,10 @@ type IssuerProductionChangedEvent struct {
 	Data      IssuerProductionChangedData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                           `json:"id"`
-	Mode IssuerProductionChangedEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -2567,9 +2018,6 @@ type IssuerProductionChangedEvent struct {
 	Type                 IssuerProductionChangedEventType `json:"type"`
 	AdditionalProperties map[string]any                   `json:"-"`
 }
-
-// IssuerProductionChangedEventMode defines model for IssuerProductionChangedEvent.Mode.
-type IssuerProductionChangedEventMode string
 
 // IssuerProductionChangedEventType issuer.production_changed: se habilitó, se deshabilitó o cambió la vigencia de la producción de un emisor.
 type IssuerProductionChangedEventType string
@@ -2594,8 +2042,8 @@ type IssuerUpdateRequest struct {
 	// ReplyToEmail Correo de respuesta, con formato de correo y hasta 254 caracteres; vacío lo quita.
 	ReplyToEmail *string `json:"reply_to_email,omitempty"`
 
-	// Rimpe Régimen RIMPE: emprendedor, negocio_popular o vacío para quitarlo.
-	Rimpe *string `json:"rimpe,omitempty"`
+	// RIMPE Régimen RIMPE: emprendedor, negocio_popular o vacío para quitarlo.
+	RIMPE *string `json:"rimpe,omitempty"`
 
 	// SpecialTaxpayerNumber Número de contribuyente especial: de 3 a 13 letras o dígitos (de 3 a 5 para emitir retenciones); vacío lo quita.
 	SpecialTaxpayerNumber *string `json:"special_taxpayer_number,omitempty"`
@@ -2621,13 +2069,13 @@ type ItemInput struct {
 	Description string  `json:"description"`
 
 	// Details Hasta 3 detalles adicionales del ítem.
-	Details *[]ItemDetailInput `json:"details,omitempty"`
+	Details []ItemDetailInput `json:"details,omitempty"`
 
 	// Discount Descuento, como texto decimal; 0 si falta. Una cadena vacía no es válida.
 	Discount *decimal.Decimal `json:"discount,omitempty"`
 
 	// OtherTaxes ICE e IRBPNR del ítem: como mucho uno de cada uno. Eidos no los calcula: base, tarifa y valor los fija quien emite.
-	OtherTaxes *[]ItemOtherTaxInput `json:"other_taxes,omitempty"`
+	OtherTaxes []ItemOtherTaxInput `json:"other_taxes,omitempty"`
 
 	// Quantity Cantidad, como texto decimal.
 	Quantity decimal.Decimal `json:"quantity"`
@@ -2641,8 +2089,8 @@ type ItemInput struct {
 	// UnitPrice Precio unitario, como texto decimal.
 	UnitPrice decimal.Decimal `json:"unit_price"`
 
-	// VatCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
-	VatCode *string `json:"vat_code,omitempty"`
+	// VATCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
+	VATCode *string `json:"vat_code,omitempty"`
 }
 
 // ItemOtherTaxInput defines model for ItemOtherTaxInput.
@@ -2659,12 +2107,9 @@ type ItemOtherTaxInput struct {
 	// Rate Tarifa, como texto decimal (hasta 2 decimales y 4 dígitos); "0" si es cero.
 	Rate decimal.Decimal `json:"rate"`
 
-	// Tax Impuesto: ice o irbpnr. El IVA del ítem va en vat_code o tax_rate.
-	Tax ItemOtherTaxInputTax `json:"tax"`
+	// Tax Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+	Tax OtherTaxKind `json:"tax"`
 }
-
-// ItemOtherTaxInputTax Impuesto: ice o irbpnr. El IVA del ítem va en vat_code o tax_rate.
-type ItemOtherTaxInputTax string
 
 // LastIssuedNumbers defines model for LastIssuedNumbers.
 type LastIssuedNumbers struct {
@@ -2697,7 +2142,7 @@ type License struct {
 	Issuers     LicenseIssuers `json:"issuers"`
 
 	// LastDay Último día de vigencia, incluido (fecha de Ecuador, expires_at menos un día), para mostrarlo sin hacer cuentas. Nulo en trial e internal.
-	LastDay *openapi_types.Date `json:"last_day"`
+	LastDay *date.Date `json:"last_day"`
 
 	// LiveEmissionAllowed Veredicto de la licencia para emitir en producción, tal como lo daría el modo enforce: también mientras el candado está en observe, donde puede decir false y la emisión seguir pasando. No mira la producción de la cuenta ni la del emisor. No se apoye en este miembro hasta que Eidos anuncie el corte en /cambios/.
 	LiveEmissionAllowed bool `json:"live_emission_allowed"`
@@ -2748,8 +2193,10 @@ type LicenseExpiringEvent struct {
 	Data      LicenseExpiringData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                   `json:"id"`
-	Mode LicenseExpiringEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -2758,9 +2205,6 @@ type LicenseExpiringEvent struct {
 	Type                 LicenseExpiringEventType `json:"type"`
 	AdditionalProperties map[string]any           `json:"-"`
 }
-
-// LicenseExpiringEventMode defines model for LicenseExpiringEvent.Mode.
-type LicenseExpiringEventMode string
 
 // LicenseExpiringEventType license.expiring: la licencia vence en 30, 7 o 1 días. Se emite una vez por umbral.
 type LicenseExpiringEventType string
@@ -2782,8 +2226,10 @@ type LicenseGraceEvent struct {
 	Data      LicenseGraceData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                `json:"id"`
-	Mode LicenseGraceEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -2792,9 +2238,6 @@ type LicenseGraceEvent struct {
 	Type                 LicenseGraceEventType `json:"type"`
 	AdditionalProperties map[string]any        `json:"-"`
 }
-
-// LicenseGraceEventMode defines model for LicenseGraceEvent.Mode.
-type LicenseGraceEventMode string
 
 // LicenseGraceEventType license.grace_started: la licencia venció y quedó fijada la fecha de corte; license.grace_ending: la gracia va a la mitad y el corte se acerca.
 type LicenseGraceEventType string
@@ -2829,8 +2272,10 @@ type LicenseQuotaEvent struct {
 	Data      LicenseQuotaData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                `json:"id"`
-	Mode LicenseQuotaEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -2839,9 +2284,6 @@ type LicenseQuotaEvent struct {
 	Type                 LicenseQuotaEventType `json:"type"`
 	AdditionalProperties map[string]any        `json:"-"`
 }
-
-// LicenseQuotaEventMode defines model for LicenseQuotaEvent.Mode.
-type LicenseQuotaEventMode string
 
 // LicenseQuotaEventType license.quota_threshold: los comprobantes autorizados en producción llegaron al 80 % o al 100 % del cupo. Nunca bloquea la emisión.
 type LicenseQuotaEventType string
@@ -2852,7 +2294,7 @@ type LicenseRenewal struct {
 	ExpiresAt time.Time `json:"expires_at"`
 
 	// LastDay Último día de vigencia, incluido (fecha de Ecuador).
-	LastDay openapi_types.Date `json:"last_day"`
+	LastDay date.Date `json:"last_day"`
 
 	// StartsAt Con la hora de Ecuador (-05:00).
 	StartsAt             time.Time      `json:"starts_at"`
@@ -2873,8 +2315,10 @@ type LicenseStateEvent struct {
 	Data      LicenseStateData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                `json:"id"`
-	Mode LicenseStateEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -2883,9 +2327,6 @@ type LicenseStateEvent struct {
 	Type                 LicenseStateEventType `json:"type"`
 	AdditionalProperties map[string]any        `json:"-"`
 }
-
-// LicenseStateEventMode defines model for LicenseStateEvent.Mode.
-type LicenseStateEventMode string
 
 // LicenseStateEventType license.expired: llegó la fecha de corte; license.renewed: se registró una licencia nueva.
 type LicenseStateEventType string
@@ -2914,17 +2355,20 @@ type LogoRequest struct {
 	Logo string `json:"logo"`
 }
 
+// Mode Modo: test (pruebas) o live (producción).
+type Mode string
+
 // ModifiedDocument defines model for ModifiedDocument.
 type ModifiedDocument struct {
-	Date                 openapi_types.Date `json:"date"`
-	Number               string             `json:"number"`
-	AdditionalProperties map[string]any     `json:"-"`
+	Date                 date.Date      `json:"date"`
+	Number               string         `json:"number"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // ModifiedDocumentInput defines model for ModifiedDocumentInput.
 type ModifiedDocumentInput struct {
 	// Date Fecha de emisión de la factura (AAAA-MM-DD).
-	Date string `json:"date"`
+	Date date.Date `json:"date"`
 
 	// Number Número de la factura: 001-001-000000123.
 	Number string `json:"number"`
@@ -2952,6 +2396,9 @@ type NextNumbers struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// OtherTaxKind Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+type OtherTaxKind string
+
 // OtherTaxTotal defines model for OtherTaxTotal.
 type OtherTaxTotal struct {
 	Amount decimal.Decimal `json:"amount"`
@@ -2960,13 +2407,10 @@ type OtherTaxTotal struct {
 	// Code Código del impuesto.
 	Code string `json:"code"`
 
-	// Tax Impuesto: ice o irbpnr.
-	Tax                  OtherTaxTotalTax `json:"tax"`
-	AdditionalProperties map[string]any   `json:"-"`
+	// Tax Impuesto adicional del ítem: ice o irbpnr. El IVA del ítem va aparte.
+	Tax                  OtherTaxKind   `json:"tax"`
+	AdditionalProperties map[string]any `json:"-"`
 }
-
-// OtherTaxTotalTax Impuesto: ice o irbpnr.
-type OtherTaxTotalTax string
 
 // Party defines model for Party.
 type Party struct {
@@ -3007,7 +2451,7 @@ type Problem struct {
 	EmissionPointID *string `json:"emission_point_id,omitempty"`
 
 	// Errors Offending fields: on validation errors, and with credit_exceeds_invoice one entry per invoice line taken beyond what is left of it (line_credit_exceeded), and one per ICE or IRBPNR of a line (items[i].other_taxes[k]) taken beyond its base or its amount.
-	Errors *[]FieldError `json:"errors"`
+	Errors []FieldError `json:"errors"`
 
 	// ExpiredAt Con license_expired: cuándo venció la licencia, con la hora de Ecuador (-05:00); null con license_status none.
 	ExpiredAt *time.Time `json:"expired_at"`
@@ -3065,21 +2509,21 @@ type ProblemLimit string
 // PurchaseSettlementReissueRequest defines model for PurchaseSettlementReissueRequest.
 type PurchaseSettlementReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
 
 	// ExpectedTotal Total esperado, como texto decimal; si no coincide, 422 total_mismatch.
 	ExpectedTotal *decimal.Decimal `json:"expected_total,omitempty"`
 
 	// Items Hasta 500 ítems.
 	Items    []SettlementItemInput `json:"items"`
-	Metadata *map[string]string    `json:"metadata,omitempty"`
+	Metadata map[string]string     `json:"metadata,omitempty"`
 	Payments []PaymentInput        `json:"payments"`
 
 	// Reference Debe ser la misma referencia del comprobante.
 	Reference *string `json:"reference,omitempty"`
 
 	// Reimbursements Comprobantes de reembolso (hasta 100). No cambian el total ni los pagos. El país de pago usa los códigos de la tabla 25 del SRI.
-	Reimbursements *[]ReimbursementInput `json:"reimbursements,omitempty"`
+	Reimbursements []ReimbursementInput `json:"reimbursements,omitempty"`
 
 	// SendEmail Enviar el comprobante autorizado al correo del proveedor (supplier.email).
 	SendEmail *bool                   `json:"send_email,omitempty"`
@@ -3095,8 +2539,8 @@ type PurchaseSettlementReissueRequestType string
 // PurchaseSettlementRequest defines model for PurchaseSettlementRequest.
 type PurchaseSettlementRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	EmissionPoint    EmissionPointInput      `json:"emission_point"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	EmissionPoint    EmissionPointInput     `json:"emission_point"`
 
 	// ExpectedTotal Total esperado, como texto decimal; si no coincide, 422 total_mismatch.
 	ExpectedTotal *decimal.Decimal `json:"expected_total,omitempty"`
@@ -3106,14 +2550,14 @@ type PurchaseSettlementRequest struct {
 
 	// Items Hasta 500 ítems.
 	Items    []SettlementItemInput `json:"items"`
-	Metadata *map[string]string    `json:"metadata,omitempty"`
+	Metadata map[string]string     `json:"metadata,omitempty"`
 	Payments []PaymentInput        `json:"payments"`
 
 	// Reference Referencia única por emisor y ambiente.
 	Reference *string `json:"reference,omitempty"`
 
 	// Reimbursements Comprobantes de reembolso (hasta 100). No cambian el total ni los pagos. El país de pago usa los códigos de la tabla 25 del SRI.
-	Reimbursements *[]ReimbursementInput `json:"reimbursements,omitempty"`
+	Reimbursements []ReimbursementInput `json:"reimbursements,omitempty"`
 
 	// SendEmail Enviar el comprobante autorizado al correo del proveedor (supplier.email).
 	SendEmail *bool                   `json:"send_email,omitempty"`
@@ -3148,19 +2592,21 @@ type Receipt struct {
 	Email *EmailBody `json:"email"`
 
 	// Environment Ambiente del SRI.
-	Environment ReceiptEnvironment `json:"environment"`
+	Environment Environment `json:"environment"`
 
 	// ID Identificador del comprobante.
 	ID string `json:"id"`
 
 	// IssueDate Fecha de emisión (AAAA-MM-DD), fijada al aceptar el comprobante; solo cambia si el SRI rechaza con 65 o 67.
-	IssueDate *openapi_types.Date `json:"issue_date"`
+	IssueDate *date.Date `json:"issue_date"`
 
 	// IssuerID Identificador del emisor.
 	IssuerID string            `json:"issuer_id"`
 	Links    ReceiptLinks      `json:"links"`
 	Metadata map[string]string `json:"metadata"`
-	Mode     ReceiptMode       `json:"mode"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// NeedsAttention Verdadero si el comprobante quedó aparcado y no avanza solo; vea attention para saber qué hacer.
 	NeedsAttention bool    `json:"needs_attention"`
@@ -3176,7 +2622,7 @@ type Receipt struct {
 	Totals Totals        `json:"totals"`
 
 	// Type Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
-	Type string `json:"type"`
+	Type ReceiptType `json:"type"`
 
 	// Wait Por qué sigue en curso y cuándo se reintenta; nulo si ya es final o está aparcado.
 	Wait *WaitBody `json:"wait"`
@@ -3185,15 +2631,6 @@ type Receipt struct {
 	Withholding          *WithholdingBody `json:"withholding"`
 	AdditionalProperties map[string]any   `json:"-"`
 }
-
-// ReceiptEnvironment Ambiente del SRI.
-type ReceiptEnvironment string
-
-// ReceiptMode defines model for Receipt.Mode.
-type ReceiptMode string
-
-// ReceiptStatus Estado del comprobante. pending: aceptado, en cola para armarse y enviarse al SRI; sent: el SRI lo recibió y aún no responde; authorized: el SRI lo autorizó (final); rejected: el SRI lo rechazó (final; vea sri_messages y reissue).
-type ReceiptStatus string
 
 // ReceiptAuthorization defines model for ReceiptAuthorization.
 type ReceiptAuthorization struct {
@@ -3218,8 +2655,10 @@ type ReceiptEmailFailedEvent struct {
 	Data      ReceiptEmailFailedData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                      `json:"id"`
-	Mode ReceiptEmailFailedEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -3229,9 +2668,6 @@ type ReceiptEmailFailedEvent struct {
 	AdditionalProperties map[string]any              `json:"-"`
 }
 
-// ReceiptEmailFailedEventMode defines model for ReceiptEmailFailedEvent.Mode.
-type ReceiptEmailFailedEventMode string
-
 // ReceiptEmailFailedEventType receipt.email_failed: el correo del comprobante no salió. Se emite una vez por envío fallido, no en los envíos exitosos, omitidos ni en un reintento pendiente.
 type ReceiptEmailFailedEventType string
 
@@ -3240,8 +2676,8 @@ type ReceiptEvent struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// Detail Detalle del paso; ausente si no hay.
-	Detail  *map[string]any `json:"detail,omitempty"`
-	Outcome string          `json:"outcome"`
+	Detail  map[string]any `json:"detail,omitempty"`
+	Outcome string         `json:"outcome"`
 
 	// Step Paso de la línea de tiempo: accepted, built, sent, authorized, rejected...
 	Step                 string         `json:"step"`
@@ -3258,7 +2694,7 @@ type ReceiptEventList struct {
 // ReceiptLinks defines model for ReceiptLinks.
 type ReceiptLinks struct {
 	Events               string         `json:"events"`
-	Ride                 string         `json:"ride"`
+	RIDE                 string         `json:"ride"`
 	Self                 string         `json:"self"`
 	XML                  string         `json:"xml"`
 	AdditionalProperties map[string]any `json:"-"`
@@ -3288,30 +2724,31 @@ type ReceiptPreview struct {
 	DebitNote *DebitNoteBody `json:"debit_note"`
 
 	// DryRun Siempre true: nada se guardó.
-	DryRun      bool                      `json:"dry_run"`
-	Environment ReceiptPreviewEnvironment `json:"environment"`
-	IssueDate   openapi_types.Date        `json:"issue_date"`
+	DryRun bool `json:"dry_run"`
+
+	// Environment Ambiente del SRI: pruebas o produccion.
+	Environment Environment `json:"environment"`
+	IssueDate   date.Date   `json:"issue_date"`
 
 	// IssuerID Identificador del emisor.
-	IssuerID  string             `json:"issuer_id"`
-	Metadata  map[string]string  `json:"metadata"`
-	Mode      ReceiptPreviewMode `json:"mode"`
-	Reference *string            `json:"reference"`
-	Totals    Totals             `json:"totals"`
+	IssuerID string            `json:"issuer_id"`
+	Metadata map[string]string `json:"metadata"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode      Mode    `json:"mode"`
+	Reference *string `json:"reference"`
+	Totals    Totals  `json:"totals"`
 
 	// Type Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
-	Type string `json:"type"`
+	Type ReceiptType `json:"type"`
 
 	// Withholding Solo en una retención; nulo en los demás.
 	Withholding          *WithholdingBody `json:"withholding"`
 	AdditionalProperties map[string]any   `json:"-"`
 }
 
-// ReceiptPreviewEnvironment defines model for ReceiptPreview.Environment.
-type ReceiptPreviewEnvironment string
-
-// ReceiptPreviewMode defines model for ReceiptPreview.Mode.
-type ReceiptPreviewMode string
+// ReceiptStatus Estado del comprobante. pending: aceptado, en cola para armarse y enviarse al SRI; sent: el SRI lo recibió y aún no responde; authorized: el SRI lo autorizó (final); rejected: el SRI lo rechazó (final; vea sri_messages y reissue).
+type ReceiptStatus string
 
 // ReceiptStatusEvent defines model for ReceiptStatusEvent.
 type ReceiptStatusEvent struct {
@@ -3322,8 +2759,10 @@ type ReceiptStatusEvent struct {
 	Data Receipt `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string                 `json:"id"`
-	Mode ReceiptStatusEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
@@ -3333,11 +2772,11 @@ type ReceiptStatusEvent struct {
 	AdditionalProperties map[string]any         `json:"-"`
 }
 
-// ReceiptStatusEventMode defines model for ReceiptStatusEvent.Mode.
-type ReceiptStatusEventMode string
-
 // ReceiptStatusEventType receipt.authorized: el SRI autorizó el comprobante; receipt.rejected: lo rechazó; receipt.delayed: lleva más de 24 horas sin respuesta final; receipt.needs_attention: quedó aparcado y alguien debe mirarlo.
 type ReceiptStatusEventType string
+
+// ReceiptType Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
+type ReceiptType string
 
 // ReimbursementInput defines model for ReimbursementInput.
 type ReimbursementInput struct {
@@ -3348,7 +2787,7 @@ type ReimbursementInput struct {
 	Country string `json:"country"`
 
 	// Date Fecha de emisión del comprobante (AAAA-MM-DD).
-	Date string `json:"date"`
+	Date date.Date `json:"date"`
 
 	// DocType Tipo del comprobante de reembolso: código del SRI de 2 o 3 dígitos (por ejemplo 01).
 	DocType string `json:"doc_type"`
@@ -3389,8 +2828,8 @@ type ReissuePlan struct {
 // ReissueRequest defines model for ReissueRequest.
 type ReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	Buyer            BuyerInput              `json:"buyer"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	Buyer            BuyerInput             `json:"buyer"`
 
 	// DeliveryGuide Número de la guía de remisión de la factura, con la forma 001-001-000000123. Es solo texto: Eidos no lo enlaza con ninguna guía.
 	DeliveryGuide *string `json:"delivery_guide,omitempty"`
@@ -3399,17 +2838,17 @@ type ReissueRequest struct {
 	ExpectedTotal *decimal.Decimal `json:"expected_total,omitempty"`
 
 	// Export Datos de comercio exterior: su presencia hace la factura de exportación. Los gastos (flete, seguro, aduana y otros de transporte) suben el total, entran en expected_total y en lo que deben sumar los pagos, y se muestran en totals.export_charges. Los códigos de país son los de la tabla 25 del SRI.
-	Export   *ExportInput       `json:"export,omitempty"`
-	Items    []ItemInput        `json:"items"`
-	Metadata *map[string]string `json:"metadata,omitempty"`
-	Payments []PaymentInput     `json:"payments"`
+	Export   *ExportInput      `json:"export,omitempty"`
+	Items    []ItemInput       `json:"items"`
+	Metadata map[string]string `json:"metadata,omitempty"`
+	Payments []PaymentInput    `json:"payments"`
 
 	// Reference Referencia única por emisor y ambiente.
 	Reference *string `json:"reference,omitempty"`
 
 	// Reimbursements Comprobantes de reembolso (hasta 100). No cambian el total ni los pagos. El país de pago usa los códigos de la tabla 25 del SRI.
-	Reimbursements *[]ReimbursementInput `json:"reimbursements,omitempty"`
-	SendEmail      *bool                 `json:"send_email,omitempty"`
+	Reimbursements []ReimbursementInput `json:"reimbursements,omitempty"`
+	SendEmail      *bool                `json:"send_email,omitempty"`
 
 	// Tip Propina, como texto decimal: no negativa, hasta 2 decimales y hasta el 10 % del subtotal. Entra en el total y en lo que deben sumar los pagos.
 	Tip *decimal.Decimal `json:"tip,omitempty"`
@@ -3436,10 +2875,13 @@ type RentaCodeEntry struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// SMTPAuth Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+type SMTPAuth string
+
 // SMTPSettings defines model for SMTPSettings.
 type SMTPSettings struct {
-	// Auth Método de autenticación.
-	Auth SMTPSettingsAuth `json:"auth"`
+	// Auth Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+	Auth SMTPAuth `json:"auth"`
 
 	// ClientID Identificador de la aplicación OAuth2; null con password.
 	ClientID *string `json:"client_id"`
@@ -3455,10 +2897,10 @@ type SMTPSettings struct {
 	IssuerID  *string   `json:"issuer_id"`
 
 	// LastTest Resultado de la última prueba; null si nunca se probó.
-	LastTest SMTPTestResult `json:"last_test"`
+	LastTest *SMTPTestResult `json:"last_test"`
 
 	// Mode Modo de la clave.
-	Mode SMTPSettingsMode `json:"mode"`
+	Mode Mode `json:"mode"`
 
 	// PasswordSet Hay una contraseña guardada (nunca se devuelve). Falso con oauth2.
 	PasswordSet bool  `json:"password_set"`
@@ -3470,8 +2912,8 @@ type SMTPSettings struct {
 	// RefreshTokenSet Hay un refresh_token guardado (nunca se devuelve).
 	RefreshTokenSet bool `json:"refresh_token_set"`
 
-	// Scope issuer si es la configuración de un emisor; account si es la de la cuenta.
-	Scope    SMTPSettingsScope    `json:"scope"`
+	// Scope Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+	Scope    SettingsScope        `json:"scope"`
 	Security SMTPSettingsSecurity `json:"security"`
 
 	// Tenant Tenant de microsoft; null con password y con google.
@@ -3483,22 +2925,13 @@ type SMTPSettings struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
-// SMTPSettingsAuth Método de autenticación.
-type SMTPSettingsAuth string
-
-// SMTPSettingsMode Modo de la clave.
-type SMTPSettingsMode string
-
-// SMTPSettingsScope issuer si es la configuración de un emisor; account si es la de la cuenta.
-type SMTPSettingsScope string
-
 // SMTPSettingsSecurity defines model for SMTPSettings.Security.
 type SMTPSettingsSecurity string
 
 // SMTPSettingsRequest defines model for SMTPSettingsRequest.
 type SMTPSettingsRequest struct {
-	// Auth Método de autenticación: password (por defecto; contraseña del servidor SMTP) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
-	Auth *SMTPSettingsRequestAuth `json:"auth,omitempty"`
+	// Auth Método de autenticación SMTP: password (contraseña del servidor) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
+	Auth *SMTPAuth `json:"auth,omitempty"`
 
 	// ClientID Solo con oauth2: identificador de la aplicación OAuth2 del cliente.
 	ClientID *string `json:"client_id,omitempty"`
@@ -3536,9 +2969,6 @@ type SMTPSettingsRequest struct {
 	// Username Usuario de autenticación; con oauth2, la dirección del buzón.
 	Username string `json:"username"`
 }
-
-// SMTPSettingsRequestAuth Método de autenticación: password (por defecto; contraseña del servidor SMTP) u oauth2 (la aplicación OAuth2 del cliente, con XOAUTH2).
-type SMTPSettingsRequestAuth string
 
 // SMTPSettingsRequestProvider Solo con oauth2: el proveedor del buzón.
 type SMTPSettingsRequestProvider string
@@ -3579,7 +3009,7 @@ type ServiceStatus struct {
 	Eidos    EidosStates    `json:"eidos"`
 
 	// Environment Ambiente del SRI de su clave de API.
-	Environment ServiceStatusEnvironment `json:"environment"`
+	Environment Environment `json:"environment"`
 
 	// Queued Comprobantes de su cuenta y modo que siguen en curso (pendientes o enviados).
 	Queued               int64            `json:"queued"`
@@ -3587,8 +3017,8 @@ type ServiceStatus struct {
 	AdditionalProperties map[string]any   `json:"-"`
 }
 
-// ServiceStatusEnvironment Ambiente del SRI de su clave de API.
-type ServiceStatusEnvironment string
+// SettingsScope Alcance de una configuración: issuer (la de un emisor) o account (la de la cuenta).
+type SettingsScope string
 
 // SettlementItemInput defines model for SettlementItemInput.
 type SettlementItemInput struct {
@@ -3598,7 +3028,7 @@ type SettlementItemInput struct {
 	Description string  `json:"description"`
 
 	// Details Hasta 3 detalles adicionales del ítem.
-	Details *[]ItemDetailInput `json:"details,omitempty"`
+	Details []ItemDetailInput `json:"details,omitempty"`
 
 	// Discount Descuento, como texto decimal; 0 si falta. Una cadena vacía no es válida.
 	Discount *decimal.Decimal `json:"discount,omitempty"`
@@ -3615,8 +3045,8 @@ type SettlementItemInput struct {
 	// UnitPrice Precio unitario, como texto decimal.
 	UnitPrice decimal.Decimal `json:"unit_price"`
 
-	// VatCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
-	VatCode *string `json:"vat_code,omitempty"`
+	// VATCode Código de IVA del SRI (tabla 17): 0 (0 %), 4 (15 %), 5 (5 %), 6 (no objeto), 7 (exento) u 8 (8 %). Envíe vat_code o tax_rate; con los dos deben coincidir.
+	VATCode *string `json:"vat_code,omitempty"`
 }
 
 // SettlementSupplierInput defines model for SettlementSupplierInput.
@@ -3629,16 +3059,13 @@ type SettlementSupplierInput struct {
 	// ID Número de identificación del proveedor.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación del proveedor. final_consumer se rechaza con settlement_final_consumer: una liquidación de compra no se emite a consumidor final.
-	IDType SettlementSupplierInputIDType `json:"id_type"`
+	// IDType Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+	IDType SupplierIdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres del proveedor.
 	Name  string  `json:"name"`
 	Phone *string `json:"phone,omitempty"`
 }
-
-// SettlementSupplierInputIDType Tipo de identificación del proveedor. final_consumer se rechaza con settlement_final_consumer: una liquidación de compra no se emite a consumidor final.
-type SettlementSupplierInputIDType string
 
 // SRIAuthorizationLookup defines model for SriAuthorizationLookup.
 type SRIAuthorizationLookup struct {
@@ -3668,24 +3095,24 @@ type SRIMessage struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// SRIServiceState Estado de un servicio del SRI: operational, degraded o down.
+type SRIServiceState string
+
 // SRIServiceStates defines model for SriServiceStates.
 type SRIServiceStates struct {
-	// Authorization Estado del servicio de autorización del SRI.
-	Authorization SRIServiceStatesAuthorization `json:"authorization"`
+	// Authorization Estado de un servicio del SRI: operational, degraded o down.
+	Authorization SRIServiceState `json:"authorization"`
 
 	// Known false cuando Eidos no pudo preguntar el estado del SRI: reception y authorization valen down sin que eso signifique SRI caído.
 	Known bool `json:"known"`
 
-	// Reception Estado del servicio de recepción del SRI.
-	Reception            SRIServiceStatesReception `json:"reception"`
-	AdditionalProperties map[string]any            `json:"-"`
+	// Reception Estado de un servicio del SRI: operational, degraded o down.
+	Reception            SRIServiceState `json:"reception"`
+	AdditionalProperties map[string]any  `json:"-"`
 }
 
-// SRIServiceStatesAuthorization Estado del servicio de autorización del SRI.
-type SRIServiceStatesAuthorization string
-
-// SRIServiceStatesReception Estado del servicio de recepción del SRI.
-type SRIServiceStatesReception string
+// SupplierIdentificationType Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+type SupplierIdentificationType string
 
 // SupplierInput defines model for SupplierInput.
 type SupplierInput struct {
@@ -3695,8 +3122,8 @@ type SupplierInput struct {
 	// ID Número de identificación.
 	ID string `json:"id"`
 
-	// IDType Tipo de identificación.
-	IDType SupplierInputIDType `json:"id_type"`
+	// IDType Tipo de identificación del proveedor: ruc, cedula, passport o final_consumer. En una liquidación de compra final_consumer se rechaza con settlement_final_consumer.
+	IDType SupplierIdentificationType `json:"id_type"`
 
 	// Name Razón social o nombres.
 	Name  string  `json:"name"`
@@ -3706,14 +3133,11 @@ type SupplierInput struct {
 	RelatedParty *bool `json:"related_party,omitempty"`
 }
 
-// SupplierInputIDType Tipo de identificación.
-type SupplierInputIDType string
-
 // SupportBody defines model for SupportBody.
 type SupportBody struct {
-	Authorization string             `json:"authorization"`
-	Date          openapi_types.Date `json:"date"`
-	DocType       string             `json:"doc_type"`
+	Authorization string    `json:"authorization"`
+	Date          date.Date `json:"date"`
+	DocType       string    `json:"doc_type"`
 
 	// Lines Líneas retenidas sobre este documento.
 	Lines                []WithholdingLineBody `json:"lines"`
@@ -3727,16 +3151,16 @@ type SupportBody struct {
 
 // SupportDocumentBody defines model for SupportDocumentBody.
 type SupportDocumentBody struct {
-	Authorization        *string            `json:"authorization,omitempty"`
-	Date                 openapi_types.Date `json:"date"`
-	DocType              string             `json:"doc_type"`
-	IVA                  decimal.Decimal    `json:"iva"`
-	Number               string             `json:"number"`
-	Subtotal0            decimal.Decimal    `json:"subtotal_0"`
-	Subtotal15           decimal.Decimal    `json:"subtotal_15"`
-	SustentoCode         string             `json:"sustento_code"`
-	Total                decimal.Decimal    `json:"total"`
-	AdditionalProperties map[string]any     `json:"-"`
+	Authorization        *string         `json:"authorization,omitempty"`
+	Date                 date.Date       `json:"date"`
+	DocType              string          `json:"doc_type"`
+	IVA                  decimal.Decimal `json:"iva"`
+	Number               string          `json:"number"`
+	Subtotal0            decimal.Decimal `json:"subtotal_0"`
+	Subtotal15           decimal.Decimal `json:"subtotal_15"`
+	SustentoCode         string          `json:"sustento_code"`
+	Total                decimal.Decimal `json:"total"`
+	AdditionalProperties map[string]any  `json:"-"`
 }
 
 // SupportDocumentInput defines model for SupportDocumentInput.
@@ -3745,7 +3169,7 @@ type SupportDocumentInput struct {
 	Authorization *string `json:"authorization,omitempty"`
 
 	// Date Fecha de emisión del documento (AAAA-MM-DD).
-	Date string `json:"date"`
+	Date date.Date `json:"date"`
 
 	// DocType Tipo del documento de sustento.
 	DocType SupportDocumentInputDocType `json:"doc_type"`
@@ -3754,8 +3178,8 @@ type SupportDocumentInput struct {
 	IVA decimal.Decimal `json:"iva"`
 
 	// Number Número del documento: 001-001-000000123.
-	Number   string          `json:"number"`
-	Payments *[]PaymentInput `json:"payments,omitempty"`
+	Number   string         `json:"number"`
+	Payments []PaymentInput `json:"payments,omitempty"`
 
 	// Subtotal0 Subtotal con IVA 0 %, como texto decimal.
 	Subtotal0 decimal.Decimal `json:"subtotal_0"`
@@ -3779,7 +3203,7 @@ type SupportInput struct {
 	Authorization *string `json:"authorization,omitempty"`
 
 	// Date Fecha de emisión del documento (AAAA-MM-DD).
-	Date string `json:"date"`
+	Date date.Date `json:"date"`
 
 	// DocType Tipo del documento de sustento.
 	DocType SupportInputDocType `json:"doc_type"`
@@ -3788,8 +3212,8 @@ type SupportInput struct {
 	Lines []WithholdingLineInput `json:"lines"`
 
 	// Number Número del documento: 001-001-000000123.
-	Number   string          `json:"number"`
-	Payments *[]PaymentInput `json:"payments,omitempty"`
+	Number   string         `json:"number"`
+	Payments []PaymentInput `json:"payments,omitempty"`
 
 	// SustentoCode Código de sustento tributario del SRI.
 	SustentoCode string `json:"sustento_code"`
@@ -3814,13 +3238,12 @@ type SupportTaxBody struct {
 	Code   string          `json:"code"`
 
 	// Rate Solo en ICE e IRBPNR.
-	Rate                 *decimal.Decimal  `json:"rate,omitempty"`
-	Tax                  SupportTaxBodyTax `json:"tax"`
-	AdditionalProperties map[string]any    `json:"-"`
-}
+	Rate *decimal.Decimal `json:"rate,omitempty"`
 
-// SupportTaxBodyTax defines model for SupportTaxBody.Tax.
-type SupportTaxBodyTax string
+	// Tax Impuesto de un documento de sustento: iva, ice o irbpnr.
+	Tax                  SupportTaxKind `json:"tax"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // SupportTaxInput defines model for SupportTaxInput.
 type SupportTaxInput struct {
@@ -3836,12 +3259,12 @@ type SupportTaxInput struct {
 	// Rate Tarifa, como texto decimal. Obligatoria en ICE e IRBPNR (use "0" si es cero); el IVA no la lleva: toma su tarifa del code.
 	Rate *decimal.Decimal `json:"rate,omitempty"`
 
-	// Tax Impuesto del documento: iva, ice o irbpnr.
-	Tax SupportTaxInputTax `json:"tax"`
+	// Tax Impuesto de un documento de sustento: iva, ice o irbpnr.
+	Tax SupportTaxKind `json:"tax"`
 }
 
-// SupportTaxInputTax Impuesto del documento: iva, ice o irbpnr.
-type SupportTaxInputTax string
+// SupportTaxKind Impuesto de un documento de sustento: iva, ice o irbpnr.
+type SupportTaxKind string
 
 // TaxRate defines model for TaxRate.
 type TaxRate struct {
@@ -3867,11 +3290,11 @@ type Totals struct {
 	// ExportCharges Gastos de exportación (flete, seguro, aduana y otro transporte), incluidos en total; solo aparece si son mayores que cero.
 	ExportCharges *decimal.Decimal `json:"export_charges,omitempty"`
 
-	// Ice Suma del ICE; 0.00 si no hay.
-	Ice decimal.Decimal `json:"ice"`
+	// ICE Suma del ICE; 0.00 si no hay.
+	ICE decimal.Decimal `json:"ice"`
 
-	// Irbpnr Suma del IRBPNR; 0.00 si no hay.
-	Irbpnr decimal.Decimal `json:"irbpnr"`
+	// IRBPNR Suma del IRBPNR; 0.00 si no hay.
+	IRBPNR decimal.Decimal `json:"irbpnr"`
 	IVA    decimal.Decimal `json:"iva"`
 
 	// OtherTaxes Base y valor del ICE y del IRBPNR, una entrada por impuesto y código (ICE primero, por código ascendente). Vacío si el comprobante no los tiene.
@@ -3886,22 +3309,21 @@ type Totals struct {
 	Tip   decimal.Decimal `json:"tip"`
 	Total decimal.Decimal `json:"total"`
 
-	// Vat Base e IVA por código, solo los códigos con base positiva, en el orden de la tabla del SRI. Vacío en una retención y una guía de remisión.
-	Vat                  []VATTotal     `json:"vat"`
+	// VAT Base e IVA por código, solo los códigos con base positiva, en el orden de la tabla del SRI. Vacío en una retención y una guía de remisión.
+	VAT                  []VATTotal     `json:"vat"`
 	AdditionalProperties map[string]any `json:"-"`
 }
 
 // Usage defines model for Usage.
 type Usage struct {
 	// Data Factura, nota de crédito y retención siempre; la liquidación de compra, la nota de débito y la guía de remisión solo en los meses que las tienen.
-	Data                 []UsageRow       `json:"data"`
-	Environment          UsageEnvironment `json:"environment"`
-	Month                string           `json:"month"`
-	AdditionalProperties map[string]any   `json:"-"`
-}
+	Data []UsageRow `json:"data"`
 
-// UsageEnvironment defines model for Usage.Environment.
-type UsageEnvironment string
+	// Environment Ambiente del SRI: pruebas o produccion.
+	Environment          Environment    `json:"environment"`
+	Month                string         `json:"month"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // UsageRow defines model for UsageRow.
 type UsageRow struct {
@@ -3909,13 +3331,12 @@ type UsageRow struct {
 	Authorized int64 `json:"authorized"`
 
 	// Issued Comprobantes emitidos en el mes.
-	Issued               int64          `json:"issued"`
-	Type                 UsageRowType   `json:"type"`
+	Issued int64 `json:"issued"`
+
+	// Type Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
+	Type                 ReceiptType    `json:"type"`
 	AdditionalProperties map[string]any `json:"-"`
 }
-
-// UsageRowType defines model for UsageRow.Type.
-type UsageRowType string
 
 // VATTotal defines model for VATTotal.
 type VATTotal struct {
@@ -4005,13 +3426,10 @@ type WebhookEndpoint struct {
 	ID string `json:"id"`
 
 	// Mode Modo de la clave que lo creó.
-	Mode                 WebhookEndpointMode `json:"mode"`
-	URL                  string              `json:"url"`
-	AdditionalProperties map[string]any      `json:"-"`
+	Mode                 Mode           `json:"mode"`
+	URL                  string         `json:"url"`
+	AdditionalProperties map[string]any `json:"-"`
 }
-
-// WebhookEndpointMode Modo de la clave que lo creó.
-type WebhookEndpointMode string
 
 // WebhookEndpointCreated defines model for WebhookEndpointCreated.
 type WebhookEndpointCreated struct {
@@ -4027,16 +3445,13 @@ type WebhookEndpointCreated struct {
 	ID string `json:"id"`
 
 	// Mode Modo de la clave que lo creó.
-	Mode WebhookEndpointCreatedMode `json:"mode"`
+	Mode Mode `json:"mode"`
 
 	// Secret Secreto de firma (whsec_...). Solo se muestra en esta respuesta: guárdelo ahora.
 	Secret               string         `json:"secret"`
 	URL                  string         `json:"url"`
 	AdditionalProperties map[string]any `json:"-"`
 }
-
-// WebhookEndpointCreatedMode Modo de la clave que lo creó.
-type WebhookEndpointCreatedMode string
 
 // WebhookEndpointList defines model for WebhookEndpointList.
 type WebhookEndpointList struct {
@@ -4058,17 +3473,16 @@ type WebhookTestEvent struct {
 	Data      WebhookTestData `json:"data"`
 
 	// ID Identificador del evento.
-	ID   string               `json:"id"`
-	Mode WebhookTestEventMode `json:"mode"`
+	ID string `json:"id"`
+
+	// Mode Modo: test (pruebas) o live (producción).
+	Mode Mode `json:"mode"`
 
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence             int64                `json:"sequence"`
 	Type                 WebhookTestEventType `json:"type"`
 	AdditionalProperties map[string]any       `json:"-"`
 }
-
-// WebhookTestEventMode defines model for WebhookTestEvent.Mode.
-type WebhookTestEventMode string
 
 // WebhookTestEventType defines model for WebhookTestEvent.Type.
 type WebhookTestEventType string
@@ -4128,14 +3542,14 @@ type WithholdingLineInputTax string
 // WithholdingReissueRequest defines model for WithholdingReissueRequest.
 type WithholdingReissueRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
 
 	// FiscalPeriod Período fiscal (AAAA-MM).
 	FiscalPeriod string `json:"fiscal_period"`
 
 	// Lines Hasta 100 líneas. Solo con support_document.
-	Lines    *[]WithholdingLineInput `json:"lines,omitempty"`
-	Metadata *map[string]string      `json:"metadata,omitempty"`
+	Lines    []WithholdingLineInput `json:"lines,omitempty"`
+	Metadata map[string]string      `json:"metadata,omitempty"`
 
 	// Reference Debe ser la misma referencia del comprobante.
 	Reference *string       `json:"reference,omitempty"`
@@ -4146,7 +3560,7 @@ type WithholdingReissueRequest struct {
 	SupportDocument *SupportDocumentInput `json:"support_document,omitempty"`
 
 	// Supports Documentos de sustento (1 a 20), cada uno con sus impuestos y sus líneas retenidas; entre todos, hasta 100 líneas. No se combina con support_document ni lines.
-	Supports *[]SupportInput `json:"supports,omitempty"`
+	Supports []SupportInput `json:"supports,omitempty"`
 
 	// Type Tipo del comprobante que se re-emite: withholding. Debe ser el del comprobante; si se omite, se toma el del comprobante.
 	Type WithholdingReissueRequestType `json:"type"`
@@ -4158,8 +3572,8 @@ type WithholdingReissueRequestType string
 // WithholdingRequest defines model for WithholdingRequest.
 type WithholdingRequest struct {
 	// AdditionalFields Hasta 14 campos: Eidos reserva uno de los 15 del SRI para «RUC Proveedor» y no admite ese nombre.
-	AdditionalFields *[]AdditionalFieldInput `json:"additional_fields,omitempty"`
-	EmissionPoint    EmissionPointInput      `json:"emission_point"`
+	AdditionalFields []AdditionalFieldInput `json:"additional_fields,omitempty"`
+	EmissionPoint    EmissionPointInput     `json:"emission_point"`
 
 	// FiscalPeriod Período fiscal (AAAA-MM).
 	FiscalPeriod string `json:"fiscal_period"`
@@ -4168,8 +3582,8 @@ type WithholdingRequest struct {
 	IssuerID string `json:"issuer_id"`
 
 	// Lines Hasta 100 líneas. Solo con support_document.
-	Lines    *[]WithholdingLineInput `json:"lines,omitempty"`
-	Metadata *map[string]string      `json:"metadata,omitempty"`
+	Lines    []WithholdingLineInput `json:"lines,omitempty"`
+	Metadata map[string]string      `json:"metadata,omitempty"`
 
 	// Reference Referencia única por emisor y ambiente.
 	Reference *string       `json:"reference,omitempty"`
@@ -4180,7 +3594,7 @@ type WithholdingRequest struct {
 	SupportDocument *SupportDocumentInput `json:"support_document,omitempty"`
 
 	// Supports Documentos de sustento (1 a 20), cada uno con sus impuestos y sus líneas retenidas; entre todos, hasta 100 líneas. No se combina con support_document ni lines.
-	Supports *[]SupportInput `json:"supports,omitempty"`
+	Supports []SupportInput `json:"supports,omitempty"`
 }
 
 // UploadCertificateMultipartBody defines body for UploadCertificate for multipart/form-data ContentType.
@@ -4197,8 +3611,8 @@ type IssueCreditNoteParams struct {
 	// DryRun Valida y devuelve la nota como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -4209,8 +3623,8 @@ type IssueDebitNoteParams struct {
 	// DryRun Valida y devuelve la nota como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -4221,8 +3635,8 @@ type IssueDeliveryGuideParams struct {
 	// DryRun Valida y devuelve la guía como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -4248,8 +3662,8 @@ type IssueInvoiceParams struct {
 	// DryRun Valida y devuelve el comprobante como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -4269,8 +3683,8 @@ type IssuePurchaseSettlementParams struct {
 	// DryRun Valida y devuelve la liquidación como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -4279,10 +3693,10 @@ type IssuePurchaseSettlementParams struct {
 // ListReceiptsParams defines parameters for ListReceipts.
 type ListReceiptsParams struct {
 	// Type Tipo de comprobante.
-	Type *ListReceiptsParamsType `form:"type,omitempty" json:"type,omitempty"`
+	Type *ReceiptType `form:"type,omitempty" json:"type,omitempty"`
 
 	// Status Estado.
-	Status *ListReceiptsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Status *ReceiptStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// IssuerID Identificador del emisor.
 	IssuerID *string `form:"issuer_id,omitempty" json:"issuer_id,omitempty"`
@@ -4291,10 +3705,10 @@ type ListReceiptsParams struct {
 	Reference *string `form:"reference,omitempty" json:"reference,omitempty"`
 
 	// CreatedFrom Desde esta fecha de Ecuador (AAAA-MM-DD), inclusive.
-	CreatedFrom *openapi_types.Date `form:"created_from,omitempty" json:"created_from,omitempty"`
+	CreatedFrom *date.Date `form:"created_from,omitempty" json:"created_from,omitempty"`
 
 	// CreatedTo Hasta esta fecha de Ecuador (AAAA-MM-DD), inclusive.
-	CreatedTo *openapi_types.Date `form:"created_to,omitempty" json:"created_to,omitempty"`
+	CreatedTo *date.Date `form:"created_to,omitempty" json:"created_to,omitempty"`
 
 	// NeedsAttention Solo los que necesitan (true) o no necesitan (false) atención.
 	NeedsAttention *ListReceiptsParamsNeedsAttention `form:"needs_attention,omitempty" json:"needs_attention,omitempty"`
@@ -4305,12 +3719,6 @@ type ListReceiptsParams struct {
 	// StartingAfter Id del último comprobante de la página anterior.
 	StartingAfter *string `form:"starting_after,omitempty" json:"starting_after,omitempty"`
 }
-
-// ListReceiptsParamsType defines parameters for ListReceipts.
-type ListReceiptsParamsType string
-
-// ListReceiptsParamsStatus defines parameters for ListReceipts.
-type ListReceiptsParamsStatus string
 
 // ListReceiptsParamsNeedsAttention defines parameters for ListReceipts.
 type ListReceiptsParamsNeedsAttention string
@@ -4349,8 +3757,8 @@ type IssueWithholdingParams struct {
 	// DryRun Valida y devuelve la retención como quedaría, sin guardar nada ni tomar secuencial; no exige Idempotency-Key.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty"`
 
-	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria. Con dry_run=true se puede omitir.
-	IdempotencyKey string `json:"Idempotency-Key"`
+	// IdempotencyKey Clave de idempotencia: de 1 a 255 caracteres ASCII imprimibles. Obligatoria salvo con dry_run=true.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 
 	// Prefer wait=N (N de 1 a 30): espera hasta N segundos a que el comprobante llegue a un estado final.
 	Prefer *string `json:"Prefer,omitempty"`
@@ -7052,7 +6460,7 @@ func (a *Issuer) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["rimpe"]; found {
-		err = runtime.JSONUnmarshal(raw, &a.Rimpe)
+		err = runtime.JSONUnmarshal(raw, &a.RIMPE)
 		if err != nil {
 			return fmt.Errorf("error reading 'rimpe': %w", err)
 		}
@@ -7185,8 +6593,8 @@ func (a Issuer) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("error marshaling 'reply_to_email': %w", err)
 	}
 
-	if a.Rimpe != nil {
-		object["rimpe"], err = runtime.JSONMarshal(a.Rimpe)
+	if a.RIMPE != nil {
+		object["rimpe"], err = runtime.JSONMarshal(a.RIMPE)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'rimpe': %w", err)
 		}
@@ -10660,7 +10068,7 @@ func (a *ReceiptLinks) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["ride"]; found {
-		err = runtime.JSONUnmarshal(raw, &a.Ride)
+		err = runtime.JSONUnmarshal(raw, &a.RIDE)
 		if err != nil {
 			return fmt.Errorf("error reading 'ride': %w", err)
 		}
@@ -10707,7 +10115,7 @@ func (a ReceiptLinks) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("error marshaling 'events': %w", err)
 	}
 
-	object["ride"], err = runtime.JSONMarshal(a.Ride)
+	object["ride"], err = runtime.JSONMarshal(a.RIDE)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'ride': %w", err)
 	}
@@ -12957,7 +12365,7 @@ func (a *Totals) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["ice"]; found {
-		err = runtime.JSONUnmarshal(raw, &a.Ice)
+		err = runtime.JSONUnmarshal(raw, &a.ICE)
 		if err != nil {
 			return fmt.Errorf("error reading 'ice': %w", err)
 		}
@@ -12965,7 +12373,7 @@ func (a *Totals) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["irbpnr"]; found {
-		err = runtime.JSONUnmarshal(raw, &a.Irbpnr)
+		err = runtime.JSONUnmarshal(raw, &a.IRBPNR)
 		if err != nil {
 			return fmt.Errorf("error reading 'irbpnr': %w", err)
 		}
@@ -13029,7 +12437,7 @@ func (a *Totals) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["vat"]; found {
-		err = runtime.JSONUnmarshal(raw, &a.Vat)
+		err = runtime.JSONUnmarshal(raw, &a.VAT)
 		if err != nil {
 			return fmt.Errorf("error reading 'vat': %w", err)
 		}
@@ -13067,12 +12475,12 @@ func (a Totals) MarshalJSON() ([]byte, error) {
 		}
 	}
 
-	object["ice"], err = runtime.JSONMarshal(a.Ice)
+	object["ice"], err = runtime.JSONMarshal(a.ICE)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'ice': %w", err)
 	}
 
-	object["irbpnr"], err = runtime.JSONMarshal(a.Irbpnr)
+	object["irbpnr"], err = runtime.JSONMarshal(a.IRBPNR)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'irbpnr': %w", err)
 	}
@@ -13114,8 +12522,8 @@ func (a Totals) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("error marshaling 'total': %w", err)
 	}
 
-	if a.Vat != nil {
-		object["vat"], err = runtime.JSONMarshal(a.Vat)
+	if a.VAT != nil {
+		object["vat"], err = runtime.JSONMarshal(a.VAT)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'vat': %w", err)
 		}
@@ -14844,7 +14252,7 @@ func (t *EventObject) adoptUnion(previous, b json.RawMessage) {
 		}
 	}
 	if raw, found := object["mode"]; found {
-		var old, next EventObjectMode
+		var old, next Mode
 		unchanged := runtime.JSONUnmarshal(held["mode"], &old) == nil && reflect.DeepEqual(old, t.Mode)
 		current := reflect.ValueOf(t.Mode)
 		if (unchanged || !current.IsValid() || current.IsZero()) && runtime.JSONUnmarshal(raw, &next) == nil {
@@ -16178,12 +15586,12 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/receipts/{id}/requeue (the `RequeueReceipt` operationId).
 	RequeueReceipt(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetReceiptRide Descarga el RIDE (PDF)
+	// GetReceiptRIDE Descarga el RIDE (PDF)
 	//
 	// Representación impresa de una factura, nota de crédito o retención autorizada. 409 invalid_state si no está autorizada.
 	//
-	// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRide` operationId).
-	GetReceiptRide(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRIDE` operationId).
+	GetReceiptRIDE(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetReceiptXML Descarga el XML autorizado
 	//
@@ -17377,13 +16785,13 @@ func (c *Client) RequeueReceipt(ctx context.Context, id string, reqEditors ...Re
 	return c.Client.Do(req)
 }
 
-// GetReceiptRide Descarga el RIDE (PDF)
+// GetReceiptRIDE Descarga el RIDE (PDF)
 //
 // Representación impresa de una factura, nota de crédito o retención autorizada. 409 invalid_state si no está autorizada.
 //
-// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRide` operationId).
-func (c *Client) GetReceiptRide(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetReceiptRideRequest(c.Server, id)
+// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRIDE` operationId).
+func (c *Client) GetReceiptRIDE(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReceiptRIDERequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -17968,14 +17376,16 @@ func NewIssueCreditNoteRequestWithBody(server string, params *IssueCreditNotePar
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -18059,14 +17469,16 @@ func NewIssueDebitNoteRequestWithBody(server string, params *IssueDebitNoteParam
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -18150,14 +17562,16 @@ func NewIssueDeliveryGuideRequestWithBody(server string, params *IssueDeliveryGu
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -18499,14 +17913,16 @@ func NewIssueInvoiceRequestWithBody(server string, params *IssueInvoiceParams, c
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -19331,14 +18747,16 @@ func NewIssuePurchaseSettlementRequestWithBody(server string, params *IssuePurch
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -19726,8 +19144,8 @@ func NewRequeueReceiptRequest(server string, id string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewGetReceiptRideRequest constructs an http.Request for the GetReceiptRide method
-func NewGetReceiptRideRequest(server string, id string) (*http.Request, error) {
+// NewGetReceiptRIDERequest constructs an http.Request for the GetReceiptRIDE method
+func NewGetReceiptRIDERequest(server string, id string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -20351,14 +19769,16 @@ func NewIssueWithholdingRequestWithBody(server string, params *IssueWithholdingP
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
 		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
 
 		if params.Prefer != nil {
 			var headerParam1 string
@@ -20930,14 +20350,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/receipts/{id}/requeue (the `RequeueReceipt` operationId).
 	RequeueReceiptWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*RequeueReceiptResponse, error)
 
-	// GetReceiptRideWithResponse Descarga el RIDE (PDF)
+	// GetReceiptRIDEWithResponse Descarga el RIDE (PDF)
 	//
 	// Representación impresa de una factura, nota de crédito o retención autorizada. 409 invalid_state si no está autorizada.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRide` operationId).
-	GetReceiptRideWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReceiptRideResponse, error)
+	// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRIDE` operationId).
+	GetReceiptRIDEWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReceiptRIDEResponse, error)
 
 	// GetReceiptXMLWithResponse Descarga el XML autorizado
 	//
@@ -27895,8 +27315,8 @@ func (r RequeueReceiptResponse) ContentType() string {
 	return ""
 }
 
-// GetReceiptRideResponse200Headers the declared response headers of an HTTP 200 response for GetReceiptRide
-type GetReceiptRideResponse200Headers struct {
+// GetReceiptRIDEResponse200Headers the declared response headers of an HTTP 200 response for GetReceiptRIDE
+type GetReceiptRIDEResponse200Headers struct {
 	ContentDisposition *string
 	ContentType        *string
 	EidosRequestID     *string
@@ -27905,48 +27325,48 @@ type GetReceiptRideResponse200Headers struct {
 	RateLimitReset     *string
 }
 
-// GetReceiptRideResponse401Headers the declared response headers of an HTTP 401 response for GetReceiptRide
-type GetReceiptRideResponse401Headers struct {
+// GetReceiptRIDEResponse401Headers the declared response headers of an HTTP 401 response for GetReceiptRIDE
+type GetReceiptRIDEResponse401Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse403Headers the declared response headers of an HTTP 403 response for GetReceiptRide
-type GetReceiptRideResponse403Headers struct {
+// GetReceiptRIDEResponse403Headers the declared response headers of an HTTP 403 response for GetReceiptRIDE
+type GetReceiptRIDEResponse403Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse404Headers the declared response headers of an HTTP 404 response for GetReceiptRide
-type GetReceiptRideResponse404Headers struct {
+// GetReceiptRIDEResponse404Headers the declared response headers of an HTTP 404 response for GetReceiptRIDE
+type GetReceiptRIDEResponse404Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse409Headers the declared response headers of an HTTP 409 response for GetReceiptRide
-type GetReceiptRideResponse409Headers struct {
+// GetReceiptRIDEResponse409Headers the declared response headers of an HTTP 409 response for GetReceiptRIDE
+type GetReceiptRIDEResponse409Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse422Headers the declared response headers of an HTTP 422 response for GetReceiptRide
-type GetReceiptRideResponse422Headers struct {
+// GetReceiptRIDEResponse422Headers the declared response headers of an HTTP 422 response for GetReceiptRIDE
+type GetReceiptRIDEResponse422Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse429Headers the declared response headers of an HTTP 429 response for GetReceiptRide
-type GetReceiptRideResponse429Headers struct {
+// GetReceiptRIDEResponse429Headers the declared response headers of an HTTP 429 response for GetReceiptRIDE
+type GetReceiptRIDEResponse429Headers struct {
 	EidosRequestID *string
 	RetryAfter     *string
 }
 
-// GetReceiptRideResponse500Headers the declared response headers of an HTTP 500 response for GetReceiptRide
-type GetReceiptRideResponse500Headers struct {
+// GetReceiptRIDEResponse500Headers the declared response headers of an HTTP 500 response for GetReceiptRIDE
+type GetReceiptRIDEResponse500Headers struct {
 	EidosRequestID *string
 }
 
-// GetReceiptRideResponse503Headers the declared response headers of an HTTP 503 response for GetReceiptRide
-type GetReceiptRideResponse503Headers struct {
+// GetReceiptRIDEResponse503Headers the declared response headers of an HTTP 503 response for GetReceiptRIDE
+type GetReceiptRIDEResponse503Headers struct {
 	EidosRequestID *string
 }
 
-type GetReceiptRideResponse struct {
+type GetReceiptRIDEResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// ApplicationProblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -27966,72 +27386,72 @@ type GetReceiptRideResponse struct {
 	// ApplicationProblemJSON503 the response for an HTTP 503 `application/problem+json` response
 	ApplicationProblemJSON503 *Problem
 	// Headers200 the parsed response headers for an HTTP 200 response
-	Headers200 *GetReceiptRideResponse200Headers
+	Headers200 *GetReceiptRIDEResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
-	Headers401 *GetReceiptRideResponse401Headers
+	Headers401 *GetReceiptRIDEResponse401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
-	Headers403 *GetReceiptRideResponse403Headers
+	Headers403 *GetReceiptRIDEResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
-	Headers404 *GetReceiptRideResponse404Headers
+	Headers404 *GetReceiptRIDEResponse404Headers
 	// Headers409 the parsed response headers for an HTTP 409 response
-	Headers409 *GetReceiptRideResponse409Headers
+	Headers409 *GetReceiptRIDEResponse409Headers
 	// Headers422 the parsed response headers for an HTTP 422 response
-	Headers422 *GetReceiptRideResponse422Headers
+	Headers422 *GetReceiptRIDEResponse422Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
-	Headers429 *GetReceiptRideResponse429Headers
+	Headers429 *GetReceiptRIDEResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
-	Headers500 *GetReceiptRideResponse500Headers
+	Headers500 *GetReceiptRIDEResponse500Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
-	Headers503 *GetReceiptRideResponse503Headers
+	Headers503 *GetReceiptRIDEResponse503Headers
 }
 
 // GetApplicationProblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON401() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON401() *Problem {
 	return r.ApplicationProblemJSON401
 }
 
 // GetApplicationProblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON403() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON403() *Problem {
 	return r.ApplicationProblemJSON403
 }
 
 // GetApplicationProblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON404() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON404() *Problem {
 	return r.ApplicationProblemJSON404
 }
 
 // GetApplicationProblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON409() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON409() *Problem {
 	return r.ApplicationProblemJSON409
 }
 
 // GetApplicationProblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON422() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON422() *Problem {
 	return r.ApplicationProblemJSON422
 }
 
 // GetApplicationProblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON429() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON429() *Problem {
 	return r.ApplicationProblemJSON429
 }
 
 // GetApplicationProblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON500() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON500() *Problem {
 	return r.ApplicationProblemJSON500
 }
 
 // GetApplicationProblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
-func (r GetReceiptRideResponse) GetApplicationProblemJSON503() *Problem {
+func (r GetReceiptRIDEResponse) GetApplicationProblemJSON503() *Problem {
 	return r.ApplicationProblemJSON503
 }
 
 // GetBody returns the raw response body bytes
-func (r GetReceiptRideResponse) GetBody() []byte {
+func (r GetReceiptRIDEResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r GetReceiptRideResponse) Status() string {
+func (r GetReceiptRIDEResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -28039,7 +27459,7 @@ func (r GetReceiptRideResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r GetReceiptRideResponse) StatusCode() int {
+func (r GetReceiptRIDEResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28047,7 +27467,7 @@ func (r GetReceiptRideResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetReceiptRideResponse) ContentType() string {
+func (r GetReceiptRIDEResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31355,19 +30775,19 @@ func (c *ClientWithResponses) RequeueReceiptWithResponse(ctx context.Context, id
 	return ParseRequeueReceiptResponse(rsp)
 }
 
-// GetReceiptRideWithResponse Descarga el RIDE (PDF)
+// GetReceiptRIDEWithResponse Descarga el RIDE (PDF)
 //
 // Representación impresa de una factura, nota de crédito o retención autorizada. 409 invalid_state si no está autorizada.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRide` operationId).
-func (c *ClientWithResponses) GetReceiptRideWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReceiptRideResponse, error) {
-	rsp, err := c.GetReceiptRide(ctx, id, reqEditors...)
+// Corresponds with GET /v1/receipts/{id}/ride (the `GetReceiptRIDE` operationId).
+func (c *ClientWithResponses) GetReceiptRIDEWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReceiptRIDEResponse, error) {
+	rsp, err := c.GetReceiptRIDE(ctx, id, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseGetReceiptRideResponse(rsp)
+	return ParseGetReceiptRIDEResponse(rsp)
 }
 
 // GetReceiptXMLWithResponse Descarga el XML autorizado
@@ -40392,15 +39812,15 @@ func ParseRequeueReceiptResponse(rsp *http.Response) (*RequeueReceiptResponse, e
 	return response, nil
 }
 
-// ParseGetReceiptRideResponse parses an HTTP response from a GetReceiptRideWithResponse call
-func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, error) {
+// ParseGetReceiptRIDEResponse parses an HTTP response from a GetReceiptRIDEWithResponse call
+func ParseGetReceiptRIDEResponse(rsp *http.Response) (*GetReceiptRIDEResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &GetReceiptRideResponse{
+	response := &GetReceiptRIDEResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -40466,7 +39886,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 
 	switch {
 	case rsp.StatusCode == 200:
-		var headers GetReceiptRideResponse200Headers
+		var headers GetReceiptRIDEResponse200Headers
 		if values := rsp.Header.Values("Content-Disposition"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Disposition", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40511,7 +39931,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers200 = &headers
 	case rsp.StatusCode == 401:
-		var headers GetReceiptRideResponse401Headers
+		var headers GetReceiptRIDEResponse401Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40521,7 +39941,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers401 = &headers
 	case rsp.StatusCode == 403:
-		var headers GetReceiptRideResponse403Headers
+		var headers GetReceiptRIDEResponse403Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40531,7 +39951,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers403 = &headers
 	case rsp.StatusCode == 404:
-		var headers GetReceiptRideResponse404Headers
+		var headers GetReceiptRIDEResponse404Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40541,7 +39961,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
-		var headers GetReceiptRideResponse409Headers
+		var headers GetReceiptRIDEResponse409Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40551,7 +39971,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers409 = &headers
 	case rsp.StatusCode == 422:
-		var headers GetReceiptRideResponse422Headers
+		var headers GetReceiptRIDEResponse422Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40561,7 +39981,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers422 = &headers
 	case rsp.StatusCode == 429:
-		var headers GetReceiptRideResponse429Headers
+		var headers GetReceiptRIDEResponse429Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40578,7 +39998,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers429 = &headers
 	case rsp.StatusCode == 500:
-		var headers GetReceiptRideResponse500Headers
+		var headers GetReceiptRIDEResponse500Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -40588,7 +40008,7 @@ func ParseGetReceiptRideResponse(rsp *http.Response) (*GetReceiptRideResponse, e
 		}
 		response.Headers500 = &headers
 	case rsp.StatusCode == 503:
-		var headers GetReceiptRideResponse503Headers
+		var headers GetReceiptRIDEResponse503Headers
 		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

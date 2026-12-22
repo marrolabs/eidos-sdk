@@ -15,8 +15,7 @@ func TestDecimalFacade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var m eidos.Money = d
-	b, _ := json.Marshal(m)
+	b, _ := json.Marshal(d)
 	if string(b) != `"10.00"` {
 		t.Errorf("Marshal = %s", b)
 	}
@@ -28,6 +27,13 @@ func TestDecimalFacade(t *testing.T) {
 	}
 	if got := eidos.NewDecimal(sdec.RequireFromString("2.5")).String(); got != "2.5" {
 		t.Errorf("NewDecimal = %q", got)
+	}
+	// Compared by value, never with == (it does not compile).
+	if !d.Equal(eidos.MustDecimal("10")) || d.Cmp(eidos.MustDecimal("9.99")) != 1 || d.IsZero() {
+		t.Error("Equal, Cmp or IsZero is wrong through the facade")
+	}
+	if got := d.Shopspring().Add(eidos.MustDecimal("0.5").Shopspring()).StringFixed(2); got != "10.50" {
+		t.Errorf("Shopspring arithmetic = %q", got)
 	}
 }
 

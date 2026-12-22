@@ -18,8 +18,12 @@ var ErrSyntax = errors.New("decimal: sintaxis inválida")
 //
 // It does not depend on the global settings of shopspring/decimal
 // (TrimTrailingZeros, MarshalJSONWithoutQuotes).
+//
+// It is not comparable with ==, which would compare the texts ("1.5" and
+// "1.50" differ): use Equal or Cmp, which compare the numbers.
 type Decimal struct {
-	text  string // accepted text; empty for the zero value and for values made by From
+	_     [0]func() // makes Decimal non-comparable; first, so it adds no padding
+	text  string    // accepted text or, for values made by From, their StringFixed form; empty only for the zero value
 	value sdec.Decimal
 }
 
@@ -75,8 +79,18 @@ func From(d sdec.Decimal) Decimal {
 	return Decimal{text: d.StringFixed(max(0, -d.Exponent())), value: d}
 }
 
-// Decimal returns the shopspring value.
-func (d Decimal) Decimal() sdec.Decimal { return d.value }
+// Shopspring returns the value as a shopspring decimal, for arithmetic.
+func (d Decimal) Shopspring() sdec.Decimal { return d.value }
+
+// Equal reports whether d and e are the same number, whatever their texts
+// ("1.5" equals "1.50").
+func (d Decimal) Equal(e Decimal) bool { return d.value.Equal(e.value) }
+
+// Cmp compares the numbers: -1 if d < e, 0 if they are equal, +1 if d > e.
+func (d Decimal) Cmp(e Decimal) int { return d.value.Cmp(e.value) }
+
+// IsZero reports whether the number is zero ("0", "0.00", "-0.0" and the zero value).
+func (d Decimal) IsZero() bool { return d.value.IsZero() }
 
 // String returns the text the value was parsed from (or the fixed-scale text of a From value); "0" for the zero value.
 func (d Decimal) String() string {

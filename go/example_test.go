@@ -55,7 +55,7 @@ func ExampleInvoicesService_Issue() {
 		EmissionPoint: eidos.EmissionPointInput{Establishment: "001", Point: "001"},
 		Reference:     &reference,
 		Buyer: eidos.BuyerInput{
-			IDType: eidos.BuyerInputIDTypeFinalConsumer,
+			IDType: eidos.IdentificationTypeFinalConsumer,
 			ID:     "9999999999999",
 			Name:   "CONSUMIDOR FINAL",
 		},
@@ -63,7 +63,7 @@ func ExampleInvoicesService_Issue() {
 			Description: "Servicio de prueba",
 			Quantity:    eidos.MustDecimal("1"),
 			UnitPrice:   eidos.MustDecimal("10.00"),
-			VatCode:     &vat,
+			VATCode:     &vat,
 		}},
 		Payments: []eidos.PaymentInput{{Method: "01", Amount: eidos.MustDecimal("11.50")}},
 	}
@@ -140,7 +140,7 @@ func ExampleReceiptsService_All() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	for r, err := range client.Receipts.All(context.Background(), &eidos.ReceiptListParams{Status: "authorized"}) {
+	for r, err := range client.Receipts.All(context.Background(), &eidos.ReceiptListParams{Status: eidos.ReceiptStatusAuthorized}) {
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -178,8 +178,9 @@ func ExampleParseDecimal() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(d, d.Decimal().Add(eidos.MustDecimal("0.50").Decimal())) // the text is kept exactly
-	// Output: 12.50 13
+	sum := d.Shopspring().Add(eidos.MustDecimal("0.50").Shopspring())
+	fmt.Println(d, sum.StringFixed(2), d.Equal(eidos.MustDecimal("12.5"))) // the text is kept exactly; Equal compares numbers
+	// Output: 12.50 13.00 true
 }
 
 // A webhook handler: raw body first, then Verify, then answer 2xx quickly.
@@ -191,7 +192,7 @@ func Example_webhookHandler() {
 			http.Error(w, "body too large", http.StatusRequestEntityTooLarge)
 			return
 		}
-		ev, err := webhooks.Verify(secret, r.Header.Get("Eidos-Signature"), body, time.Now())
+		ev, err := webhooks.Verify(secret, r.Header.Get(webhooks.SignatureHeader), body, time.Now())
 		if err != nil {
 			http.Error(w, "invalid signature", http.StatusBadRequest)
 			return

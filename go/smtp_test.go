@@ -189,3 +189,27 @@ func TestEmailTemplates(t *testing.T) {
 		})
 	}
 }
+
+// A mailbox that was never tested has last_test null: callers see a nil LastTest,
+// not a zero result they could mistake for a real one.
+func TestSMTPLastTestNullMeansNeverTested(t *testing.T) {
+	ctx := context.Background()
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	for _, sc := range mailScopes(c) {
+		t.Run(sc.name, func(t *testing.T) {
+			body := fakeapi.SMTPSettings(sc.issuer)
+			body["last_test"] = nil
+			s.Respond("get-smtp-"+sc.suffix, fakeapi.JSON(200, body))
+			got, err := sc.smtp(ctx)
+			require.NoError(t, err)
+			assert.Nil(t, got.LastTest)
+
+			s.Respond("get-smtp-"+sc.suffix, fakeapi.JSON(200, fakeapi.SMTPSettings(sc.issuer)))
+			got, err = sc.smtp(ctx)
+			require.NoError(t, err)
+			require.NotNil(t, got.LastTest)
+			assert.Equal(t, "sent", string(got.LastTest.Status))
+		})
+	}
+}

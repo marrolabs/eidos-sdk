@@ -14,7 +14,7 @@ type DeliveryGuidesService struct{ c *Client }
 // saved before the call, to repeat it safely; nil opts generate one for the call.
 func (s *DeliveryGuidesService) Issue(ctx context.Context, req DeliveryGuideRequest, opts *IssueOptions) (*Receipt, error) {
 	return issueReceipt(ctx, opts, func(ctx context.Context, key string, prefer *string, _ ...gen.RequestEditorFn) (*http.Response, error) {
-		return s.c.gen.IssueDeliveryGuide(ctx, &gen.IssueDeliveryGuideParams{IdempotencyKey: key, Prefer: prefer}, req)
+		return s.c.gen.IssueDeliveryGuide(ctx, &gen.IssueDeliveryGuideParams{IdempotencyKey: &key, Prefer: prefer}, req)
 	})
 }
 
@@ -29,5 +29,8 @@ func (s *DeliveryGuidesService) Preview(ctx context.Context, req DeliveryGuideRe
 // Reissue re-issues a rejected receipt of this type. A nil req re-issues it as
 // stored; otherwise req carries the corrected document and the SDK sets its type.
 func (s *DeliveryGuidesService) Reissue(ctx context.Context, receiptID string, req *DeliveryGuideReissueRequest, opts *IssueOptions) (*Receipt, error) {
+	if err := pathID("receipt_id", receiptID); err != nil {
+		return nil, err
+	}
 	return reissueReceipt(ctx, s.c, receiptID, req, (*gen.ReissueReceiptJSONBody).FromDeliveryGuideReissueRequest, opts)
 }

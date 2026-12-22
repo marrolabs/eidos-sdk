@@ -6,11 +6,19 @@ compatibility:
   always-prefix-enum-values: true
 output-options:
   skip-prune: true
+  # Optional lists and maps are plain values with omitempty: nil and empty are
+  # both left out of the JSON. Eidos gives an absent and an empty list or map
+  # the same meaning in every request body (re-issue bodies replace the whole
+  # document; the PATCH bodies have no list or map), so nothing is lost.
+  prefer-skip-optional-pointer-on-container-types: true
   name-normalizer: ToCamelCaseWithInitialisms
-  additional-initialisms: [RUC, IVA, SRI]
+  additional-initialisms: [RUC, IVA, SRI, ICE, IRBPNR, VAT, RIDE, RIMPE, OAuth2, PDF, SHA]
   type-mapping:
     string:
       formats:
         decimal:
           type: decimal.Decimal
           import: github.com/marrolabs/eidos-sdk/go/internal/decimal
+        date:
+          type: date.Date
+          import: github.com/marrolabs/eidos-sdk/go/internal/date
