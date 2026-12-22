@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ## 1.0.1 - 2026-12-22
 
 - Las pruebas del módulo ya no leen archivos fuera de él: `go test` pasa también desde el módulo descargado. Sin cambios en la API ni en el comportamiento.
+- Generado desde el contrato del 2026-12-22 (SHA-256 `383a1a40b4df9c5f3cef707b3cff62425dd775a3ef69be8979e8164b70593c72`), el mismo de la 1.0.0.
 
 ## 1.0.0 - 2026-12-22
 
