@@ -190,8 +190,30 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	if resp.contentType != "" {
 		w.Header().Set("Content-Type", resp.contentType)
 	}
+	if resp.cut {
+		s.cutBody(w, resp, reqID, payload)
+		return
+	}
 	w.WriteHeader(resp.status)
 	_, _ = w.Write(payload)
+}
+
+// cutBody writes the head with the full Content-Length and part of the body on
+// the raw connection, then closes it.
+func (s *Server) cutBody(w http.ResponseWriter, resp Response, reqID string, payload []byte) {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		s.tb.Errorf("fakeapi: cannot cut the body")
+		return
+	}
+	conn, _, err := hj.Hijack()
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	head := fmt.Sprintf("HTTP/1.1 %d %s\r\nEidos-Request-Id: %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n",
+		resp.status, http.StatusText(resp.status), reqID, resp.contentType, len(payload))
+	_, _ = conn.Write(append([]byte(head), payload[:resp.cutAfter]...))
 }
 
 func validateRequest(r *http.Request) []string {

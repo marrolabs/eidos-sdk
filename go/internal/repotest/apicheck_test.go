@@ -17,6 +17,18 @@ type T struct{ A string }
 // R is an alias of a generated type: its fields are public API.
 type R = gen.R
 
+// CI keeps the generated client interface in the public API.
+type CI = gen.ClientInterface
+
+// W reaches gen.Deep through a field.
+type W struct{ D gen.Deep }
+
+// P promotes a field of an unexported embedded struct.
+type P = gen.Promoted
+
+// QQ keeps the generated interface Q in the public API.
+type QQ = gen.Q
+
 func Gone() {}
 
 const Version = "1.0.0"
@@ -29,6 +41,28 @@ const toyGenBase = `package gen
 type Named string
 
 type R struct{ A string }
+
+// Deep is reachable from the public API (through W); Hidden is not.
+type Deep struct{ X int }
+
+type Hidden struct{ A string }
+
+// Promoted is public through P: its exported field comes from an unexported
+// embedded struct and has a generated type.
+type Promoted struct {
+	inner
+}
+
+type inner struct{ F Prom }
+
+type Prom struct{ X int }
+
+type Unreached struct{ X int }
+
+// Q is an interface the public API reaches; Unseen is one it does not.
+type Q interface{ M() }
+
+type Unseen interface{ N() }
 
 type ClientInterface interface {
 	X()
@@ -49,6 +83,7 @@ func toyAPIRepo(t testing.TB, tag bool) string {
 	writeFile(t, filepath.Join(work, "go", "go.mod"), []byte("module example.invalid/toy/go\n\ngo 1.26\n"))
 	writeFile(t, filepath.Join(work, "go", "toy.go"), []byte(toyBase))
 	writeFile(t, filepath.Join(work, "go", "internal", "gen", "gen.go"), []byte(toyGenBase))
+	copyTree(t, filepath.Join(root, "go", "internal", "cmd", "apireach"), filepath.Join(work, "go", "internal", "cmd", "apireach"))
 	git(t, work, "add", ".")
 	git(t, work, "commit", "-q", "-m", "base")
 	if tag {
@@ -80,6 +115,13 @@ func TestAPICheck(t *testing.T) {
 		{"aliased generated type: added field", true, toyBase, rep(toyGenBase, "R struct{ A string }", "R struct{ A string; B int }", 1), true, ""},
 		{"aliased generated type: A to *A", true, toyBase, rep(toyGenBase, "R struct{ A string }", "R struct{ A *string }", 1), false, "internal/gen.R.A"},
 		{"aliased generated type: string to named type", true, toyBase, rep(toyGenBase, "R struct{ A string }", "R struct{ A Named }", 1), false, "internal/gen.R.A"},
+		{"unreachable generated type: field retyped", true, toyBase, rep(toyGenBase, "Hidden struct{ A string }", "Hidden struct{ A *string }", 1), true, ""},
+		{"unreachable generated type: removed", true, toyBase, rep(toyGenBase, "type Hidden struct{ A string }", "", 1), true, ""},
+		{"reachable through a field: retyped", true, toyBase, rep(toyGenBase, "Deep struct{ X int }", "Deep struct{ X string }", 1), false, "internal/gen.Deep.X"},
+		{"reachable through a field: removed", true, rep(toyBase, "D gen.Deep", "D int", 1), rep(toyGenBase, "type Deep struct{ X int }", "", 1), false, "internal/gen.Deep: removed"},
+		{"promoted field of an unexported embedded struct: retyped", true, toyBase, rep(toyGenBase, "Prom struct{ X int }", "Prom struct{ X string }", 1), false, "internal/gen.Prom.X"},
+		{"reachable interface: method removed", true, toyBase, rep(toyGenBase, "interface{ M() }", "interface{}", 1), false, "internal/gen.Q.M"},
+		{"unreachable interface: method removed", true, toyBase, rep(toyGenBase, "interface{ N() }", "interface{}", 1), true, ""},
 		{"generated client interface: method added and changed", true, toyBase, rep(rep(toyGenBase, "X()", "X(); Y()", 1), "Z()", "Z(int)", 1), true, ""},
 		{"generated client interface: method removed", true, toyBase, rep(toyGenBase, "\tZ()\n", "", 1), false, "ClientInterface.Z"},
 		{"generated client interface: removed altogether", true, toyBase, rep(toyGenBase, "type ClientInterface interface {\n\tX()\n\tZ()\n}", "", 1), false, "ClientInterface"},

@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/). Desde la 1.0.0 una versión menor no rompe la API pública; qué se promete y qué no, en [Compatibilidad](../README.md#compatibilidad).
 
+## 1.0.2 - 2026-12-22
+
+- Un corte de red mientras se lee el cuerpo de una respuesta exitosa (2xx) se reintenta en las lecturas, las descargas y las emisiones (con la misma clave y los mismos bytes), como cualquier error de red; las demás llamadas siguen devolviendo `*ConnectionError` sin repetir.
+- `scripts/apicheck` solo cuenta los cambios de la capa generada que la API pública alcanza (alias, tipos de campos y de firmas, de forma transitiva), calculado sobre la versión publicada. Sin cambios en la API ni en el comportamiento.
+- Pruebas nuevas: todo parámetro de ruta del contrato se valida antes de enviar, y la subida de la firma no deja el enlace completo en ningún error.
+- README: nota sobre las dependencias de prueba que figuran en `go.mod`.
+- El contrato recupera las descripciones de las propiedades que usan enumeraciones compartidas; solo cambian comentarios del código generado.
+- Generado desde el contrato del 2026-12-22 (SHA-256 `f36070ebb3536a879c150ad365f3fcd7b747e0bd4eb0421e82d8f30b2254c728`).
+
 ## 1.0.1 - 2026-12-22
 
 - Las pruebas del módulo ya no leen archivos fuera de él: `go test` pasa también desde el módulo descargado. Sin cambios en la API ni en el comportamiento.

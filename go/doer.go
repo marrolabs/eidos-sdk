@@ -160,6 +160,7 @@ func (c *Client) nextWait(ctx context.Context, p callPolicy, err error, after *t
 
 // attempt makes one HTTP request. On failure it returns a *ConnectionError or
 // an *Error (and, for 429 and 503, the Retry-After header, from any body).
+// For reads and emissions a 2xx body is read here, so a cut can be repeated.
 func (d *doer) attempt(ctx context.Context, req *http.Request, p callPolicy) (*http.Response, *time.Duration, error) {
 	actx, cancel := context.WithTimeout(ctx, d.timeout+p.wait)
 	resp, err := d.http.Do(req.WithContext(actx))
@@ -186,6 +187,19 @@ func (d *doer) attempt(ctx context.Context, req *http.Request, p callPolicy) (*h
 			}
 		}
 		return nil, after, e
+	}
+	if p.class == classRead || p.class == classEmission {
+		// Read the whole answer inside the attempt: a cut mid-body is a network
+		// error of this attempt and is repeated like one. A body over the cap
+		// keeps its extra byte, so the decoder still reports it as truncated.
+		body, rerr := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
+		_ = resp.Body.Close()
+		cancel()
+		if rerr != nil {
+			return nil, nil, newConnectionError(rerr, p.idempotencyKey)
+		}
+		resp.Body = io.NopCloser(&boundedReader{r: bytes.NewReader(body), limit: maxResponseBytes})
+		return resp, nil, nil
 	}
 	resp.Body = &attemptBody{Reader: &boundedReader{r: resp.Body, limit: maxResponseBytes}, closer: resp.Body, cancel: cancel}
 	return resp, nil, nil

@@ -7,13 +7,20 @@
 # (módulo) y -allow-internal, tanto al escribir los datos de exportación como al
 # comparar. Se compara TODO el módulo, también go/internal/gen: la fachada
 # reexporta tipos generados con alias (type X = gen.X), así que sus campos son API
-# pública, y apidiff solo los ve si no ignora las rutas internal.
+# pública, y apidiff solo los ve si no ignora las rutas internal. De internal/gen
+# cuentan solo los identificadores que la API pública alcanza (alias, tipos de
+# sus campos y de las firmas de sus métodos, de forma transitiva), que calcula
+# go/internal/cmd/apireach sobre el árbol PUBLICADO: así, quitar o cambiar de tipo
+# un nombre alcanzable nunca queda oculto. Un cambio en un tipo generado que la API
+# no muestra (por ejemplo un campo de un *Params) no es un cambio de la API.
 #
 # Lista de permitidos (corta, a propósito):
 #   - Métodos agregados o cambiados de ClientInterface y de
 #     ClientWithResponsesInterface, solo en internal/gen: el cliente que genera
 #     oapi-codegen crece con cada operación del contrato y nadie lo implementa.
-#     Quitar un método o la interfaz entera sí falla.
+#     Quitar un método o la interfaz entera falla solo si la API pública
+#     alcanza esa interfaz; si no, es un nombre interno y no cuenta (la regla
+#     de alcance de arriba). La interfaz real no se alcanza desde la API.
 #   - Los valores de las constantes ContractSHA256 y Version, que cambian en
 #     cada versión por definición (cambiarles el tipo sí falla).
 # Todo lo demás cuenta. Si apidiff no corre, no escribe datos o imprime algo que
@@ -60,6 +67,13 @@ step "apidiff -w sobre la versión actual" "$tmp/w-new.err" export_api "$ROOT/go
 [ -s "$tmp/old.exp" ] || fail "los datos de exportación de $tag salieron vacíos"
 [ -s "$tmp/new.exp" ] || fail "los datos de exportación de la versión actual salieron vacíos"
 
+reach_old() {
+  # Se compila con el árbol actual y corre dentro del publicado: así resuelve los
+  # imports de ese árbol y no los del actual.
+  (cd "$ROOT/go" && go build -o "$tmp/apireach" ./internal/cmd/apireach) \
+    && (cd "$tmp/old/go" && "$tmp/apireach" . >"$tmp/reach.txt")
+}
+
 compare() {
   (cd "$ROOT/go" && go tool -modfile="$modfile" apidiff -m -allow-internal -incompatible "$tmp/old.exp" "$tmp/new.exp" >"$tmp/diff.out")
 }
@@ -71,8 +85,29 @@ odd=$(grep -Ev '^- |^$' "$tmp/diff.out" || true)
 [ -z "$odd" ] || fail "formato inesperado de apidiff (se esperaban líneas «- …»):
 $odd"
 
+# Qué de internal/gen alcanza la API pública publicada (falla cerrado: sin la lista
+# no se puede decir qué es interno).
+step "apireach sobre $tag" "$tmp/reach.err" reach_old
+[ -s "$tmp/reach.txt" ] || fail "apireach no encontró nada de internal/gen alcanzable desde $tag"
+
+# Quita de la lista las líneas de internal/gen cuyo identificador no es alcanzable.
+# Una línea de internal/gen con un formato que no se reconoce cuenta (falla cerrado).
+unreachable() {
+  local line id
+  line=$1
+  [[ "$line" =~ ^-\ \./internal/gen\.([A-Za-z0-9_]+) ]] || return 1
+  id=${BASH_REMATCH[1]}
+  ! grep -Fxq -- "$id" "$tmp/reach.txt"
+}
+filtered=$(
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    if unreachable "$line"; then continue; fi
+    printf '%s\n' "$line"
+  done <"$tmp/diff.out"
+)
 gen='\./internal/gen\.(ClientInterface|ClientWithResponsesInterface)\.[A-Za-z0-9_]+'
-bad=$(grep '^- ' "$tmp/diff.out" \
+bad=$(printf '%s\n' "$filtered" | grep '^- ' \
   | grep -Ev "^- $gen: (added|changed from )" \
   | grep -Ev '^- (ContractSHA256|Version): value changed from ' || true)
 if [ -n "$bad" ]; then
