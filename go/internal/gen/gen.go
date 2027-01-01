@@ -197,6 +197,7 @@ const (
 	EventObjectTypeLicenseQuotaThreshold     EventObjectType = "license.quota_threshold"
 	EventObjectTypeLicenseRenewed            EventObjectType = "license.renewed"
 	EventObjectTypeReceiptAuthorized         EventObjectType = "receipt.authorized"
+	EventObjectTypeReceiptCancelled          EventObjectType = "receipt.cancelled"
 	EventObjectTypeReceiptDelayed            EventObjectType = "receipt.delayed"
 	EventObjectTypeReceiptEmailFailed        EventObjectType = "receipt.email_failed"
 	EventObjectTypeReceiptNeedsAttention     EventObjectType = "receipt.needs_attention"
@@ -226,6 +227,8 @@ func (e EventObjectType) Valid() bool {
 	case EventObjectTypeLicenseRenewed:
 		return true
 	case EventObjectTypeReceiptAuthorized:
+		return true
+	case EventObjectTypeReceiptCancelled:
 		return true
 	case EventObjectTypeReceiptDelayed:
 		return true
@@ -656,6 +659,7 @@ func (e ReceiptStatus) Valid() bool {
 // Defines values for ReceiptStatusEventType.
 const (
 	ReceiptStatusEventTypeReceiptAuthorized     ReceiptStatusEventType = "receipt.authorized"
+	ReceiptStatusEventTypeReceiptCancelled      ReceiptStatusEventType = "receipt.cancelled"
 	ReceiptStatusEventTypeReceiptDelayed        ReceiptStatusEventType = "receipt.delayed"
 	ReceiptStatusEventTypeReceiptNeedsAttention ReceiptStatusEventType = "receipt.needs_attention"
 	ReceiptStatusEventTypeReceiptRejected       ReceiptStatusEventType = "receipt.rejected"
@@ -665,6 +669,8 @@ const (
 func (e ReceiptStatusEventType) Valid() bool {
 	switch e {
 	case ReceiptStatusEventTypeReceiptAuthorized:
+		return true
+	case ReceiptStatusEventTypeReceiptCancelled:
 		return true
 	case ReceiptStatusEventTypeReceiptDelayed:
 		return true
@@ -1260,7 +1266,7 @@ type CertificateUpload struct {
 
 // CreateWebhookRequest defines model for CreateWebhookRequest.
 type CreateWebhookRequest struct {
-	// Events Eventos a recibir: receipt.authorized, receipt.rejected, receipt.delayed, receipt.needs_attention, receipt.email_failed, issuer.certificate_expiring, issuer.certificate_changed, license.expiring, license.grace_started, license.grace_ending, license.expired, license.renewed, license.quota_threshold, issuer.production_changed.
+	// Events Eventos a recibir: receipt.authorized, receipt.rejected, receipt.cancelled, receipt.delayed, receipt.needs_attention, receipt.email_failed, issuer.certificate_expiring, issuer.certificate_changed, license.expiring, license.grace_started, license.grace_ending, license.expired, license.renewed, license.quota_threshold, issuer.production_changed.
 	Events []string `json:"events"`
 
 	// URL URL https pública, sin credenciales, en el puerto 443 u 8443.
@@ -1549,7 +1555,7 @@ type EmailAcceptedStatus string
 
 // EmailBody defines model for EmailBody.
 type EmailBody struct {
-	// Reason Motivo fijo de un envío skipped o failed. Skipped: disabled, test_mode, final_consumer, no_email, invalid_address, smtp_not_configured, account_closed (la cuenta se dio de baja). Failed: load_failed, render_failed, ride_failed, unsupported_document, smtp_auth_failed, smtp_unreachable, smtp_oauth_revoked, smtp_oauth_rejected, smtp_rejected, smtp_tls_failed, smtp_unconfirmed.
+	// Reason Motivo fijo de un envío skipped o failed. Skipped: disabled, test_mode, final_consumer, no_email, invalid_address, smtp_not_configured, account_closed (la cuenta se dio de baja). Failed: load_failed, render_failed, ride_failed, unsupported_document, smtp_auth_failed, smtp_unreachable, smtp_oauth_revoked, smtp_oauth_rejected, smtp_rejected, smtp_tls_failed, smtp_unconfirmed, smtp_credentials_rejected (la configuración está en pausa: no se intentó).
 	Reason *string `json:"reason,omitempty"`
 
 	// Status pending, sent, failed o skipped.
@@ -1694,7 +1700,7 @@ type EventObject struct {
 	// CreatedAt Con la hora de Ecuador (-05:00).
 	CreatedAt time.Time `json:"created_at"`
 
-	// Data Según el tipo: el comprobante (receipt.authorized, receipt.rejected, receipt.delayed, receipt.needs_attention), {receipt, email_delivery} (receipt.email_failed), {issuer, threshold, days_remaining} (issuer.certificate_expiring), {issuer, change} (issuer.certificate_changed), {webhook_endpoint_id} (webhook.test), {license, threshold_days, days_left} (license.expiring), {license, suspension_at} (license.grace_started y license.grace_ending), {license} (license.expired y license.renewed), {license, threshold_percent} (license.quota_threshold) o {issuer, production_enabled, production_valid_until} (issuer.production_changed).
+	// Data Según el tipo: el comprobante (receipt.authorized, receipt.rejected, receipt.cancelled, receipt.delayed, receipt.needs_attention), {receipt, email_delivery} (receipt.email_failed), {issuer, threshold, days_remaining} (issuer.certificate_expiring), {issuer, change} (issuer.certificate_changed), {webhook_endpoint_id} (webhook.test), {license, threshold_days, days_left} (license.expiring), {license, suspension_at} (license.grace_started y license.grace_ending), {license} (license.expired y license.renewed), {license, threshold_percent} (license.quota_threshold) o {issuer, production_enabled, production_valid_until} (issuer.production_changed).
 	Data any `json:"data"`
 
 	// ID Identificador del evento.
@@ -2582,8 +2588,11 @@ type Receipt struct {
 	Authorization *ReceiptAuthorization `json:"authorization"`
 
 	// Buyer Contraparte del comprobante: el comprador; en una retención o una liquidación de compra, el proveedor; en una guía de remisión, el transportista.
-	Buyer     Party     `json:"buyer"`
-	CreatedAt time.Time `json:"created_at"`
+	Buyer Party `json:"buyer"`
+
+	// CancelledAt Cuándo lo canceló usted con POST /v1/receipts/{id}/cancel, con la hora de Ecuador (-05:00); ausente en los demás. El comprobante cancelado queda rejected.
+	CancelledAt *time.Time `json:"cancelled_at,omitempty"`
+	CreatedAt   time.Time  `json:"created_at"`
 
 	// CreditNote Solo en una nota de crédito; nulo en los demás.
 	CreditNote *CreditNoteBody `json:"credit_note"`
@@ -2770,12 +2779,12 @@ type ReceiptStatusEvent struct {
 	// Sequence Número de orden del evento en su cuenta y modo (1, 2, 3...). Úselo con GET /v1/events?after=N.
 	Sequence int64 `json:"sequence"`
 
-	// Type receipt.authorized: el SRI autorizó el comprobante; receipt.rejected: lo rechazó; receipt.delayed: lleva más de 24 horas sin respuesta final; receipt.needs_attention: quedó aparcado y alguien debe mirarlo.
+	// Type receipt.authorized: el SRI autorizó el comprobante; receipt.rejected: lo rechazó; receipt.cancelled: usted lo canceló cuando Eidos no lo estaba enviando al SRI y no se enviará después (no se emite receipt.rejected); receipt.delayed: lleva más de 24 horas sin respuesta final; receipt.needs_attention: quedó aparcado y alguien debe mirarlo.
 	Type                 ReceiptStatusEventType `json:"type"`
 	AdditionalProperties map[string]any         `json:"-"`
 }
 
-// ReceiptStatusEventType receipt.authorized: el SRI autorizó el comprobante; receipt.rejected: lo rechazó; receipt.delayed: lleva más de 24 horas sin respuesta final; receipt.needs_attention: quedó aparcado y alguien debe mirarlo.
+// ReceiptStatusEventType receipt.authorized: el SRI autorizó el comprobante; receipt.rejected: lo rechazó; receipt.cancelled: usted lo canceló cuando Eidos no lo estaba enviando al SRI y no se enviará después (no se emite receipt.rejected); receipt.delayed: lleva más de 24 horas sin respuesta final; receipt.needs_attention: quedó aparcado y alguien debe mirarlo.
 type ReceiptStatusEventType string
 
 // ReceiptType Tipo de comprobante: invoice (factura), purchase_settlement (liquidación de compra), credit_note (nota de crédito), debit_note (nota de débito), delivery_guide (guía de remisión) o withholding (retención).
@@ -2906,8 +2915,14 @@ type SMTPSettings struct {
 	Mode Mode `json:"mode"`
 
 	// PasswordSet Hay una contraseña guardada (nunca se devuelve). Falso con oauth2.
-	PasswordSet bool  `json:"password_set"`
-	Port        int64 `json:"port"`
+	PasswordSet bool `json:"password_set"`
+
+	// PausedAt Desde cuándo Eidos no envía con esta configuración, porque el servidor rechazó las credenciales 3 veces seguidas; null si envía. Se reanuda al guardar una contraseña o un refresh_token nuevos, o con una prueba enviada.
+	PausedAt *time.Time `json:"paused_at"`
+
+	// PausedReason Motivo fijo de la pausa: smtp_auth_failed, smtp_oauth_revoked o smtp_oauth_rejected; null si no está en pausa.
+	PausedReason *string `json:"paused_reason"`
+	Port         int64   `json:"port"`
 
 	// Provider Proveedor OAuth2 (google o microsoft); null con password.
 	Provider *string `json:"provider"`
@@ -3917,6 +3932,21 @@ type ReceiptAuthorizedParams struct {
 	EidosDeliveryID string `json:"Eidos-Delivery-Id"`
 }
 
+// ReceiptCancelledParams defines parameters for ReceiptCancelled.
+type ReceiptCancelledParams struct {
+	// EidosSignature Firma de la entrega: t=<unix>,v1=<hex>, un HMAC-SHA256 con el secreto del webhook.
+	EidosSignature string `json:"Eidos-Signature"`
+
+	// EidosEventID Identificador del evento (evt_…); igual en cada reintento.
+	EidosEventID string `json:"Eidos-Event-Id"`
+
+	// EidosEventType Tipo del evento: receipt.cancelled.
+	EidosEventType string `json:"Eidos-Event-Type"`
+
+	// EidosDeliveryID Identificador de la entrega (whd_…).
+	EidosDeliveryID string `json:"Eidos-Delivery-Id"`
+}
+
 // ReceiptDelayedParams defines parameters for ReceiptDelayed.
 type ReceiptDelayedParams struct {
 	// EidosSignature Firma de la entrega: t=<unix>,v1=<hex>, un HMAC-SHA256 con el secreto del webhook.
@@ -4095,6 +4125,9 @@ type LicenseRenewedJSONRequestBody = LicenseStateEvent
 
 // ReceiptAuthorizedJSONRequestBody defines body for ReceiptAuthorized for application/json ContentType.
 type ReceiptAuthorizedJSONRequestBody = ReceiptStatusEvent
+
+// ReceiptCancelledJSONRequestBody defines body for ReceiptCancelled for application/json ContentType.
+type ReceiptCancelledJSONRequestBody = ReceiptStatusEvent
 
 // ReceiptDelayedJSONRequestBody defines body for ReceiptDelayed for application/json ContentType.
 type ReceiptDelayedJSONRequestBody = ReceiptStatusEvent
@@ -9241,6 +9274,14 @@ func (a *Receipt) UnmarshalJSON(b []byte) error {
 		delete(object, "buyer")
 	}
 
+	if raw, found := object["cancelled_at"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.CancelledAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'cancelled_at': %w", err)
+		}
+		delete(object, "cancelled_at")
+	}
+
 	if raw, found := object["created_at"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.CreatedAt)
 		if err != nil {
@@ -9453,6 +9494,13 @@ func (a Receipt) MarshalJSON() ([]byte, error) {
 	object["buyer"], err = runtime.JSONMarshal(a.Buyer)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'buyer': %w", err)
+	}
+
+	if a.CancelledAt != nil {
+		object["cancelled_at"], err = runtime.JSONMarshal(a.CancelledAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'cancelled_at': %w", err)
+		}
 	}
 
 	object["created_at"], err = runtime.JSONMarshal(a.CreatedAt)
@@ -10905,6 +10953,22 @@ func (a *SMTPSettings) UnmarshalJSON(b []byte) error {
 		delete(object, "password_set")
 	}
 
+	if raw, found := object["paused_at"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.PausedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'paused_at': %w", err)
+		}
+		delete(object, "paused_at")
+	}
+
+	if raw, found := object["paused_reason"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.PausedReason)
+		if err != nil {
+			return fmt.Errorf("error reading 'paused_reason': %w", err)
+		}
+		delete(object, "paused_reason")
+	}
+
 	if raw, found := object["port"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Port)
 		if err != nil {
@@ -11041,6 +11105,16 @@ func (a SMTPSettings) MarshalJSON() ([]byte, error) {
 	object["password_set"], err = runtime.JSONMarshal(a.PasswordSet)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'password_set': %w", err)
+	}
+
+	object["paused_at"], err = runtime.JSONMarshal(a.PausedAt)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'paused_at': %w", err)
+	}
+
+	object["paused_reason"], err = runtime.JSONMarshal(a.PausedReason)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'paused_reason': %w", err)
 	}
 
 	object["port"], err = runtime.JSONMarshal(a.Port)
@@ -14663,6 +14737,8 @@ func (t EventObject) ValueByDiscriminator() (any, error) {
 		return t.AsLicenseStateEvent()
 	case "receipt.authorized":
 		return t.AsReceiptStatusEvent()
+	case "receipt.cancelled":
+		return t.AsReceiptStatusEvent()
 	case "receipt.delayed":
 		return t.AsReceiptStatusEvent()
 	case "receipt.email_failed":
@@ -15541,9 +15617,16 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/receipts/{id} (the `GetReceipt` operationId).
 	GetReceipt(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CancelReceipt Cancela un comprobante que Eidos no está enviando al SRI
+	//
+	// Sin cuerpo. Responde 200 con el comprobante. Solo se cancela un comprobante que Eidos no está enviando al SRI; un comprobante cancelado no se envía después. Queda rejected con cancelled_at. Repetir la petición es inocuo. 409 invalid_state, con detail y reason, en los demás casos: sending (el envío está en curso o no se pudo confirmar), sent (el SRI ya lo recibió), authorized (ya está autorizado) o rejected (el SRI ya lo rechazó). El comprobante cancelado se puede corregir y re-emitir con POST /v1/receipts/{id}/reissue, y conserva su número, salvo que reissue.new_sequential sea true: entonces toma uno nuevo al re-emitir. En casos poco frecuentes, un envío anterior cuya respuesta se perdió pudo quedar registrado en el SRI con un número o una clave que Eidos ya dejó; la guía "Cancelar un comprobante" explica cómo reconocerlo en la línea de tiempo.
+	//
+	// Corresponds with POST /v1/receipts/{id}/cancel (the `CancelReceipt` operationId).
+	CancelReceipt(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EmailReceiptWithBody Reenvía el comprobante por correo
 	//
-	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -15552,7 +15635,7 @@ type ClientInterface interface {
 
 	// EmailReceipt Reenvía el comprobante por correo
 	//
-	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -16680,9 +16763,26 @@ func (c *Client) GetReceipt(ctx context.Context, id string, reqEditors ...Reques
 	return c.Client.Do(req)
 }
 
+// CancelReceipt Cancela un comprobante que Eidos no está enviando al SRI
+//
+// Sin cuerpo. Responde 200 con el comprobante. Solo se cancela un comprobante que Eidos no está enviando al SRI; un comprobante cancelado no se envía después. Queda rejected con cancelled_at. Repetir la petición es inocuo. 409 invalid_state, con detail y reason, en los demás casos: sending (el envío está en curso o no se pudo confirmar), sent (el SRI ya lo recibió), authorized (ya está autorizado) o rejected (el SRI ya lo rechazó). El comprobante cancelado se puede corregir y re-emitir con POST /v1/receipts/{id}/reissue, y conserva su número, salvo que reissue.new_sequential sea true: entonces toma uno nuevo al re-emitir. En casos poco frecuentes, un envío anterior cuya respuesta se perdió pudo quedar registrado en el SRI con un número o una clave que Eidos ya dejó; la guía "Cancelar un comprobante" explica cómo reconocerlo en la línea de tiempo.
+//
+// Corresponds with POST /v1/receipts/{id}/cancel (the `CancelReceipt` operationId).
+func (c *Client) CancelReceipt(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelReceiptRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // EmailReceiptWithBody Reenvía el comprobante por correo
 //
-// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 //
 // Takes any type of body and a specified content type.
 //
@@ -16701,7 +16801,7 @@ func (c *Client) EmailReceiptWithBody(ctx context.Context, id string, contentTyp
 
 // EmailReceipt Reenvía el comprobante por correo
 //
-// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -18961,6 +19061,40 @@ func NewGetReceiptRequest(server string, id string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewCancelReceiptRequest constructs an http.Request for the CancelReceipt method
+func NewCancelReceiptRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/receipts/" + pathParam0 + "/cancel"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewEmailReceiptRequest calls the generic EmailReceipt builder with application/json body
 func NewEmailReceiptRequest(server string, id string, body EmailReceiptJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -20301,9 +20435,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/receipts/{id} (the `GetReceipt` operationId).
 	GetReceiptWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReceiptResponse, error)
 
+	// CancelReceiptWithResponse Cancela un comprobante que Eidos no está enviando al SRI
+	//
+	// Sin cuerpo. Responde 200 con el comprobante. Solo se cancela un comprobante que Eidos no está enviando al SRI; un comprobante cancelado no se envía después. Queda rejected con cancelled_at. Repetir la petición es inocuo. 409 invalid_state, con detail y reason, en los demás casos: sending (el envío está en curso o no se pudo confirmar), sent (el SRI ya lo recibió), authorized (ya está autorizado) o rejected (el SRI ya lo rechazó). El comprobante cancelado se puede corregir y re-emitir con POST /v1/receipts/{id}/reissue, y conserva su número, salvo que reissue.new_sequential sea true: entonces toma uno nuevo al re-emitir. En casos poco frecuentes, un envío anterior cuya respuesta se perdió pudo quedar registrado en el SRI con un número o una clave que Eidos ya dejó; la guía "Cancelar un comprobante" explica cómo reconocerlo en la línea de tiempo.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/receipts/{id}/cancel (the `CancelReceipt` operationId).
+	CancelReceiptWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*CancelReceiptResponse, error)
+
 	// EmailReceiptWithBodyWithResponse Reenvía el comprobante por correo
 	//
-	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20312,7 +20455,7 @@ type ClientWithResponsesInterface interface {
 
 	// EmailReceiptWithResponse Reenvía el comprobante por correo
 	//
-	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+	// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -26600,6 +26743,170 @@ func (r GetReceiptResponse) ContentType() string {
 	return ""
 }
 
+// CancelReceiptResponse200Headers the declared response headers of an HTTP 200 response for CancelReceipt
+type CancelReceiptResponse200Headers struct {
+	EidosRequestID     *string
+	RateLimitLimit     *string
+	RateLimitRemaining *string
+	RateLimitReset     *string
+}
+
+// CancelReceiptResponse401Headers the declared response headers of an HTTP 401 response for CancelReceipt
+type CancelReceiptResponse401Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse403Headers the declared response headers of an HTTP 403 response for CancelReceipt
+type CancelReceiptResponse403Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse404Headers the declared response headers of an HTTP 404 response for CancelReceipt
+type CancelReceiptResponse404Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse409Headers the declared response headers of an HTTP 409 response for CancelReceipt
+type CancelReceiptResponse409Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse422Headers the declared response headers of an HTTP 422 response for CancelReceipt
+type CancelReceiptResponse422Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse429Headers the declared response headers of an HTTP 429 response for CancelReceipt
+type CancelReceiptResponse429Headers struct {
+	EidosRequestID *string
+	RetryAfter     *string
+}
+
+// CancelReceiptResponse500Headers the declared response headers of an HTTP 500 response for CancelReceipt
+type CancelReceiptResponse500Headers struct {
+	EidosRequestID *string
+}
+
+// CancelReceiptResponse503Headers the declared response headers of an HTTP 503 response for CancelReceipt
+type CancelReceiptResponse503Headers struct {
+	EidosRequestID *string
+}
+
+type CancelReceiptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Receipt
+	// ApplicationProblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationProblemJSON401 *Problem
+	// ApplicationProblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationProblemJSON403 *Problem
+	// ApplicationProblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationProblemJSON404 *Problem
+	// ApplicationProblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationProblemJSON409 *Problem
+	// ApplicationProblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationProblemJSON422 *Problem
+	// ApplicationProblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationProblemJSON429 *Problem
+	// ApplicationProblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationProblemJSON500 *Problem
+	// ApplicationProblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationProblemJSON503 *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CancelReceiptResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CancelReceiptResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CancelReceiptResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *CancelReceiptResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *CancelReceiptResponse409Headers
+	// Headers422 the parsed response headers for an HTTP 422 response
+	Headers422 *CancelReceiptResponse422Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CancelReceiptResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CancelReceiptResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *CancelReceiptResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelReceiptResponse) GetJSON200() *Receipt {
+	return r.JSON200
+}
+
+// GetApplicationProblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON401() *Problem {
+	return r.ApplicationProblemJSON401
+}
+
+// GetApplicationProblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON403() *Problem {
+	return r.ApplicationProblemJSON403
+}
+
+// GetApplicationProblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON404() *Problem {
+	return r.ApplicationProblemJSON404
+}
+
+// GetApplicationProblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON409() *Problem {
+	return r.ApplicationProblemJSON409
+}
+
+// GetApplicationProblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON422() *Problem {
+	return r.ApplicationProblemJSON422
+}
+
+// GetApplicationProblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON429() *Problem {
+	return r.ApplicationProblemJSON429
+}
+
+// GetApplicationProblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON500() *Problem {
+	return r.ApplicationProblemJSON500
+}
+
+// GetApplicationProblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CancelReceiptResponse) GetApplicationProblemJSON503() *Problem {
+	return r.ApplicationProblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelReceiptResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelReceiptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelReceiptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelReceiptResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // EmailReceiptResponse202Headers the declared response headers of an HTTP 202 response for EmailReceipt
 type EmailReceiptResponse202Headers struct {
 	EidosRequestID     *string
@@ -30690,9 +30997,24 @@ func (c *ClientWithResponses) GetReceiptWithResponse(ctx context.Context, id str
 	return ParseGetReceiptResponse(rsp)
 }
 
+// CancelReceiptWithResponse Cancela un comprobante que Eidos no está enviando al SRI
+//
+// Sin cuerpo. Responde 200 con el comprobante. Solo se cancela un comprobante que Eidos no está enviando al SRI; un comprobante cancelado no se envía después. Queda rejected con cancelled_at. Repetir la petición es inocuo. 409 invalid_state, con detail y reason, en los demás casos: sending (el envío está en curso o no se pudo confirmar), sent (el SRI ya lo recibió), authorized (ya está autorizado) o rejected (el SRI ya lo rechazó). El comprobante cancelado se puede corregir y re-emitir con POST /v1/receipts/{id}/reissue, y conserva su número, salvo que reissue.new_sequential sea true: entonces toma uno nuevo al re-emitir. En casos poco frecuentes, un envío anterior cuya respuesta se perdió pudo quedar registrado en el SRI con un número o una clave que Eidos ya dejó; la guía "Cancelar un comprobante" explica cómo reconocerlo en la línea de tiempo.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/receipts/{id}/cancel (the `CancelReceipt` operationId).
+func (c *ClientWithResponses) CancelReceiptWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*CancelReceiptResponse, error) {
+	rsp, err := c.CancelReceipt(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelReceiptResponse(rsp)
+}
+
 // EmailReceiptWithBodyWithResponse Reenvía el comprobante por correo
 //
-// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -30707,7 +31029,7 @@ func (c *ClientWithResponses) EmailReceiptWithBodyWithResponse(ctx context.Conte
 
 // EmailReceiptWithResponse Reenvía el comprobante por correo
 //
-// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
+// Encola el correo con el RIDE y el XML de un comprobante autorizado; el envío es asíncrono. Sin to se usa el correo del cliente (422 no_recipient si no tiene). 409 invalid_state si no está autorizado. 422 smtp_not_configured: el emisor no tiene configuración SMTP en este modo. 422 smtp_credentials_rejected: la configuración está en pausa porque el servidor rechazó las credenciales. Hasta 5 envíos por comprobante cada 24 horas: después, 429 con Retry-After: 3600.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -38893,6 +39215,209 @@ func ParseGetReceiptResponse(rsp *http.Response) (*GetReceiptResponse, error) {
 	return response, nil
 }
 
+// ParseCancelReceiptResponse parses an HTTP response from a CancelReceiptWithResponse call
+func ParseCancelReceiptResponse(rsp *http.Response) (*CancelReceiptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelReceiptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Receipt
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationProblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CancelReceiptResponse200Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		if values := rsp.Header.Values("RateLimit-Limit"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "RateLimit-Limit", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RateLimitLimit = &value
+		}
+		if values := rsp.Header.Values("RateLimit-Remaining"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "RateLimit-Remaining", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RateLimitRemaining = &value
+		}
+		if values := rsp.Header.Values("RateLimit-Reset"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "RateLimit-Reset", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RateLimitReset = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers CancelReceiptResponse401Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CancelReceiptResponse403Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers CancelReceiptResponse404Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers CancelReceiptResponse409Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 422:
+		var headers CancelReceiptResponse422Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers422 = &headers
+	case rsp.StatusCode == 429:
+		var headers CancelReceiptResponse429Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CancelReceiptResponse500Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers CancelReceiptResponse503Headers
+		if values := rsp.Header.Values("Eidos-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Eidos-Request-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.EidosRequestID = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseEmailReceiptResponse parses an HTTP response from a EmailReceiptWithResponse call
 func ParseEmailReceiptResponse(rsp *http.Response) (*EmailReceiptResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -43238,6 +43763,11 @@ type WebhookInitiatorInterface interface {
 
 	ReceiptAuthorized(ctx context.Context, targetURL string, params *ReceiptAuthorizedParams, body ReceiptAuthorizedJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ReceiptCancelledWithBody fires the receipt.cancelled webhook with any body
+	ReceiptCancelledWithBody(ctx context.Context, targetURL string, params *ReceiptCancelledParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ReceiptCancelled(ctx context.Context, targetURL string, params *ReceiptCancelledParams, body ReceiptCancelledJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ReceiptDelayedWithBody fires the receipt.delayed webhook with any body
 	ReceiptDelayedWithBody(ctx context.Context, targetURL string, params *ReceiptDelayedParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -43494,6 +44024,30 @@ func (p *WebhookInitiator) ReceiptAuthorizedWithBody(ctx context.Context, target
 
 func (p *WebhookInitiator) ReceiptAuthorized(ctx context.Context, targetURL string, params *ReceiptAuthorizedParams, body ReceiptAuthorizedJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReceiptAuthorizedWebhookRequest(targetURL, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := p.applyWebhookEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return p.Client.Do(req)
+}
+
+func (p *WebhookInitiator) ReceiptCancelledWithBody(ctx context.Context, targetURL string, params *ReceiptCancelledParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiptCancelledWebhookRequestWithBody(targetURL, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := p.applyWebhookEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return p.Client.Do(req)
+}
+
+func (p *WebhookInitiator) ReceiptCancelled(ctx context.Context, targetURL string, params *ReceiptCancelledParams, body ReceiptCancelledJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiptCancelledWebhookRequest(targetURL, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -44267,6 +44821,76 @@ func NewReceiptAuthorizedWebhookRequest(targetURL string, params *ReceiptAuthori
 
 // NewReceiptAuthorizedWebhookRequestWithBody builds a POST request for the receipt.authorized webhook with any body
 func NewReceiptAuthorizedWebhookRequestWithBody(targetURL string, params *ReceiptAuthorizedParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+	_ = err
+
+	reqURL, err := url.Parse(targetURL)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, reqURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Eidos-Signature", params.EidosSignature, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Eidos-Signature", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Eidos-Event-Id", params.EidosEventID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Eidos-Event-Id", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Eidos-Event-Type", params.EidosEventType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Eidos-Event-Type", headerParam2)
+
+		var headerParam3 string
+
+		headerParam3, err = runtime.StyleParamWithOptions("simple", false, "Eidos-Delivery-Id", params.EidosDeliveryID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Eidos-Delivery-Id", headerParam3)
+
+	}
+	return req, nil
+}
+
+// NewReceiptCancelledWebhookRequest builds a application/json POST request for the receipt.cancelled webhook
+func NewReceiptCancelledWebhookRequest(targetURL string, params *ReceiptCancelledParams, body ReceiptCancelledJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReceiptCancelledWebhookRequestWithBody(targetURL, params, "application/json", bodyReader)
+}
+
+// NewReceiptCancelledWebhookRequestWithBody builds a POST request for the receipt.cancelled webhook with any body
+func NewReceiptCancelledWebhookRequestWithBody(targetURL string, params *ReceiptCancelledParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 	_ = err
 

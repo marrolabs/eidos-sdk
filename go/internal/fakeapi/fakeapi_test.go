@@ -296,7 +296,7 @@ func TestUnconsumedResponsesAreReported(t *testing.T) {
 
 func TestEventFixturesValidate(t *testing.T) {
 	types := EventTypes()
-	require.Len(t, types, 15)
+	require.Len(t, types, 16)
 	s := New(t)
 	ah := map[string]string{"Authorization": bearer()}
 	var evs []map[string]any

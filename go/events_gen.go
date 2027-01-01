@@ -3,7 +3,7 @@
 package eidos
 
 // receiptDataEventTypes are the event types whose data is a Receipt.
-var receiptDataEventTypes = []string{"receipt.authorized", "receipt.delayed", "receipt.needs_attention", "receipt.rejected"}
+var receiptDataEventTypes = []string{"receipt.authorized", "receipt.cancelled", "receipt.delayed", "receipt.needs_attention", "receipt.rejected"}
 
 // The event types of the contract's webhooks, to compare with Event.Type.
 const (
@@ -27,6 +27,8 @@ const (
 	EventTypeLicenseRenewed = "license.renewed"
 	// EventTypeReceiptAuthorized is the type of the receipt.authorized events; AsReceiptStatusEvent decodes them.
 	EventTypeReceiptAuthorized = "receipt.authorized"
+	// EventTypeReceiptCancelled is the type of the receipt.cancelled events; AsReceiptStatusEvent decodes them.
+	EventTypeReceiptCancelled = "receipt.cancelled"
 	// EventTypeReceiptDelayed is the type of the receipt.delayed events; AsReceiptStatusEvent decodes them.
 	EventTypeReceiptDelayed = "receipt.delayed"
 	// EventTypeReceiptEmailFailed is the type of the receipt.email_failed events; AsReceiptEmailFailedEvent decodes them.
@@ -87,10 +89,10 @@ func (e Event) AsReceiptEmailFailedEvent() (*ReceiptEmailFailedEvent, error) {
 	return decodeEvent[ReceiptEmailFailedEvent](e, "ReceiptEmailFailedEvent", "receipt.email_failed")
 }
 
-// AsReceiptStatusEvent decodes the event as the contract's ReceiptStatusEvent. It serves the types receipt.authorized, receipt.delayed, receipt.needs_attention, receipt.rejected and
+// AsReceiptStatusEvent decodes the event as the contract's ReceiptStatusEvent. It serves the types receipt.authorized, receipt.cancelled, receipt.delayed, receipt.needs_attention, receipt.rejected and
 // fails with ErrInvalidArgument for any other.
 func (e Event) AsReceiptStatusEvent() (*ReceiptStatusEvent, error) {
-	return decodeEvent[ReceiptStatusEvent](e, "ReceiptStatusEvent", "receipt.authorized", "receipt.delayed", "receipt.needs_attention", "receipt.rejected")
+	return decodeEvent[ReceiptStatusEvent](e, "ReceiptStatusEvent", "receipt.authorized", "receipt.cancelled", "receipt.delayed", "receipt.needs_attention", "receipt.rejected")
 }
 
 // AsWebhookTestEvent decodes the event as the contract's WebhookTestEvent. It serves the types webhook.test and

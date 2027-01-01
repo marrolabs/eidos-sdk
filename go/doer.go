@@ -14,7 +14,7 @@ import (
 type retryClass int
 
 const (
-	classRead     retryClass = iota // GET/HEAD/DELETE: repeated on transient failures
+	classRead     retryClass = iota // reads and the other calls that are harmless to repeat: repeated on transient failures
 	classEmission                   // issuing with an Idempotency-Key: repeated
 	classUnsafe                     // other POST/PATCH: repeated only on a clear refusal
 	classUpload                     // the signature upload: its link is the credential

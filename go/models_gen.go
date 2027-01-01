@@ -5,7 +5,7 @@ package eidos
 import "github.com/marrolabs/eidos-sdk/go/internal/gen"
 
 // ContractSHA256 is the SHA-256 of the contract (openapi/v1.json) this SDK was generated from.
-const ContractSHA256 = "e6d1a84d00c74adab0d798afd165b3b1854c1aae8c9d03981e2525183622cd47"
+const ContractSHA256 = "34d6be8b0f0f4568bd6a18943a6ae500b069ccec9c838253f8c934743919682f"
 
 // facadeReplacedSchemas are the contract's schemas the facade replaces with its
 // own types (Event, Page[T]); they have no alias here.
@@ -530,6 +530,7 @@ type ReceiptStatusEventType = gen.ReceiptStatusEventType
 
 const (
 	ReceiptStatusEventTypeReceiptAuthorized     = gen.ReceiptStatusEventTypeReceiptAuthorized
+	ReceiptStatusEventTypeReceiptCancelled      = gen.ReceiptStatusEventTypeReceiptCancelled
 	ReceiptStatusEventTypeReceiptDelayed        = gen.ReceiptStatusEventTypeReceiptDelayed
 	ReceiptStatusEventTypeReceiptNeedsAttention = gen.ReceiptStatusEventTypeReceiptNeedsAttention
 	ReceiptStatusEventTypeReceiptRejected       = gen.ReceiptStatusEventTypeReceiptRejected
