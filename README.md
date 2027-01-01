@@ -72,6 +72,19 @@ if errors.Is(err, eidos.ErrReferenceTaken) && errors.As(err, &apiErr) {
 
 Las demás emisiones (`CreditNotes`, `DebitNotes`, `Withholdings`, `DeliveryGuides`, `PurchaseSettlements`) tienen la misma forma: `Issue`, `Preview` y `Reissue`. `Reissue` con cuerpo `nil` reemite lo guardado, sin comprobar el tipo.
 
+**Cancelar un comprobante.** `Receipts.Cancel(ctx, id)` cancela un comprobante que Eidos todavía no está enviando al SRI, para que no se envíe después. Devuelve el comprobante, que queda `rejected` con `CancelledAt`; se puede corregir y reemitir con `Reissue`, y conserva su número. Si ya no se puede cancelar, el error es `eidos.ErrInvalidState` y el miembro `reason` dice por qué (`sending`, `sent`, `authorized` o `rejected`):
+
+```go
+receipt, err := client.Receipts.Cancel(ctx, id)
+var apiErr *eidos.Error
+if errors.As(err, &apiErr) && errors.Is(err, eidos.ErrInvalidState) {
+	reason, _ := apiErr.Member("reason") // JSON: "sending", "sent", "authorized" o "rejected"
+	_ = reason
+}
+```
+
+Repetir la cancelación es inocuo, así que el SDK la reintenta como una lectura. El webhook `receipt.cancelled` (`eidos.EventTypeReceiptCancelled`) la anuncia.
+
 ## Errores
 
 Todo error de la API es un `*eidos.Error` con `Status`, `Code`, `Title`, `Detail`, `RequestID` y, según el caso, `Errors` por campo, `RetryAfter`, `IdempotencyKey`, `ReceiptID`, `IssuerID` y `EmissionPointID`. Cada código tiene su valor para `errors.Is`:
@@ -100,9 +113,9 @@ Por omisión, unos pocos reintentos con espera exponencial y fluctuación, con v
 
 - `429`: en todas las llamadas, esperando su `Retry-After` si no pasa de `MaxRetryAfter` (30 s); uno más largo se devuelve como error.
 - `503`: en todas las llamadas, respetando `Retry-After` igual que el `429`; la subida de la firma solo ante `upload_busy`.
-- `502` y `504`: en las lecturas (`GET`, `PUT`, `DELETE`, `Preview`, `Identifications.Validate`) y en las emisiones.
+- `502` y `504`: en las lecturas (`GET`, `PUT`, `DELETE`, `Preview`, `Identifications.Validate`, `Receipts.Cancel`) y en las emisiones.
 - `409 idempotency_in_progress`: solo en las emisiones, con la **misma** clave y los mismos bytes.
-- Errores de red: en las lecturas y en las emisiones. Un `POST` sin clave (`Receipts.Email`, `Requeue`, `TestSMTP`, `Issuers.CreateEmissionPoint`, `WebhookEndpoints.Test`, `RetryDelivery`, crear webhook o emisor, `RequestCertificateUpload` y los demás `POST` que no sean de emisión, `Preview` ni `Identifications.Validate`), los `PATCH` y la subida de la firma **nunca** se repiten tras un error de red: el resultado es desconocido y repetir podría duplicar.
+- Errores de red: en las lecturas y en las emisiones. Un `POST` sin clave (`Receipts.Email`, `Requeue`, `TestSMTP`, `Issuers.CreateEmissionPoint`, `WebhookEndpoints.Test`, `RetryDelivery`, crear webhook o emisor, `RequestCertificateUpload` y los demás `POST` que no sean de emisión, `Preview`, `Identifications.Validate` ni `Receipts.Cancel`), los `PATCH` y la subida de la firma **nunca** se repiten tras un error de red: el resultado es desconocido y repetir podría duplicar.
 - Un `500` y los demás `4xx` no se repiten nunca.
 - Un `DELETE` repetido tras un intento ambiguo (error de red, tiempo agotado del intento, `502` o `504`) que recibe `404` se da por hecho (devuelve éxito): el intento cuyo resultado se perdió ya lo borró. Un `404` en el primer intento sigue siendo `ErrNotFound`, y un `404` sin cuerpo `Problem` con el código `not_found` (el de un borde que desvía la ruta) también sigue siendo error.
 
@@ -168,6 +181,8 @@ Eidos limita por cuenta (por ejemplo 120 peticiones por minuto), por emisor (10 
 ## Modelos
 
 `SMTPSettings.LastTest` es un puntero: `nil` significa que esa configuración nunca se probó (el contrato lo publica como `null`); si no es `nil`, es el resultado de la última prueba.
+
+`SMTPSettings.PausedAt` y `PausedReason` también son punteros: `nil` mientras Eidos envía con esa configuración. Si el servidor de correo rechaza las credenciales varias veces seguidas, Eidos la pone en pausa y los dos traen desde cuándo y el motivo (`smtp_auth_failed`, `smtp_oauth_revoked` o `smtp_oauth_rejected`); mientras tanto, enviar un correo da `eidos.ErrSMTPCredentialsRejected`. Se reanuda al guardar credenciales nuevas o con una prueba enviada.
 
 Cada esquema del contrato es un tipo de `eidos` con su nombre en Go: las siglas van en mayúsculas, también las del SRI (`IssuerID`, `UploadURL`, `RUC`, `SRIAuthorizationLookup`, `VATCode`, `Totals.ICE`, `ReceiptLinks.RIDE`), y cada constante de una enumeración lleva el nombre de su tipo como prefijo (`eidos.LicenseTierTrial`, `eidos.WaitBodyReasonQueued`).
 

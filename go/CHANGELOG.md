@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/). Desde la 1.0.0 una versión menor no rompe la API pública; qué se promete y qué no, en [Compatibilidad](../README.md#compatibilidad).
 
+## 1.2.0 - 2027-01-01
+
+- Método nuevo `Receipts.Cancel(ctx, id)`: cancela un comprobante que Eidos todavía no está enviando al SRI. Devuelve el comprobante, `rejected` y con `CancelledAt`. Si ya no se puede cancelar, da `ErrInvalidState` y el miembro `reason` del error dice por qué. Repetirlo es inocuo, así que se reintenta como una lectura (errores de red, `502` y `504`).
+- Campo nuevo `Receipt.CancelledAt` y constante `EventTypeReceiptCancelled` (`"receipt.cancelled"`), que `AsReceiptStatusEvent` decodifica como los demás eventos de estado.
+- Campos nuevos `SMTPSettings.PausedAt` y `SMTPSettings.PausedReason`: la pausa del correo cuando el servidor rechaza las credenciales. Código de error nuevo `CodeSMTPCredentialsRejected` con su centinela `ErrSMTPCredentialsRejected`.
+- `CreateWebhookRequest.Events` admite un tipo más (15), por el evento nuevo.
+- Las versiones anteriores siguen funcionando con el servicio: reciben los campos nuevos sin error y los ignoran.
+- Generado desde el contrato del 2027-01-01 (SHA-256 `34d6be8b0f0f4568bd6a18943a6ae500b069ccec9c838253f8c934743919682f`).
+
 ## 1.1.0 - 2026-12-22
 
 - Constante nueva `LicenseTierEntrepreneur` (`"entrepreneur"`): la licencia Emprendedor de Eidos (1 RUC, 1.000 comprobantes al año). Las versiones anteriores ya reciben ese valor sin error, como texto en `LicenseTier`.

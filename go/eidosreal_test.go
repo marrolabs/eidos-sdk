@@ -5,6 +5,7 @@ package eidos_test
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"math/big"
 	"os"
@@ -151,6 +152,45 @@ func TestReal(t *testing.T) {
 		t.Fatalf("Receipts.Events: %v", err)
 	}
 
+	// Cancel. An unknown receipt is not found, and one the SRI already has
+	// cannot be cancelled and says why.
+	if _, err := client.Receipts.Cancel(ctx, "rcp_"+strings.Repeat("0", 26)); !errors.Is(err, eidos.ErrNotFound) {
+		t.Fatalf("Cancel of an unknown receipt must give ErrNotFound, got %v", err)
+	}
+	if got.Status == eidos.ReceiptStatusAuthorized {
+		_, err := client.Receipts.Cancel(ctx, receipt.ID)
+		if !errors.Is(err, eidos.ErrInvalidState) || cancelReason(err) != "authorized" {
+			t.Fatalf("Cancel of an authorized receipt must give ErrInvalidState with reason authorized, got %v (reason %q)", err, cancelReason(err))
+		}
+	}
+	// Cancelled right after it is issued: either Eidos had not taken it yet (it
+	// comes back rejected, with CancelledAt, and repeating is harmless) or it was
+	// already on its way and the answer says so. Both are the contract.
+	fresh, err := client.Invoices.Issue(ctx, realInvoice(issuerID, est, pt, reference+"-c", vat), &eidos.IssueOptions{IdempotencyKey: "sdk-real-" + randomChars(t, 12)})
+	if err != nil {
+		t.Fatalf("Invoices.Issue (to cancel): %v", err)
+	}
+	cancelled, err := client.Receipts.Cancel(ctx, fresh.ID)
+	switch {
+	case err == nil:
+		if cancelled.ID != fresh.ID || cancelled.Status != eidos.ReceiptStatusRejected || cancelled.CancelledAt == nil {
+			t.Fatalf("a cancelled receipt must be the same one, rejected and with CancelledAt (status %s)", cancelled.Status)
+		}
+		again, err := client.Receipts.Cancel(ctx, fresh.ID)
+		if err != nil || again.CancelledAt == nil || !again.CancelledAt.Equal(*cancelled.CancelledAt) {
+			t.Fatalf("repeating Cancel must return the same cancellation: %v", err)
+		}
+		t.Log("cancel: cancelled before Eidos sent it")
+	case errors.Is(err, eidos.ErrInvalidState):
+		reason := cancelReason(err)
+		if reason != "sending" && reason != "sent" && reason != "authorized" && reason != "rejected" {
+			t.Fatalf("invalid_state with a reason outside the contract: %q", reason)
+		}
+		t.Logf("cancel: too late, reason %s", reason)
+	default:
+		t.Fatalf("Receipts.Cancel: %v", err)
+	}
+
 	last, err := client.Events.Last(ctx)
 	if err != nil {
 		t.Fatalf("Events.Last: %v", err)
@@ -180,6 +220,18 @@ func TestReal(t *testing.T) {
 	if _, err := client.Usage.Get(ctx, ""); err != nil {
 		t.Fatalf("Usage.Get: %v", err)
 	}
+}
+
+// cancelReason reads the reason member of an invalid_state Problem.
+func cancelReason(err error) string {
+	var e *eidos.Error
+	if !errors.As(err, &e) {
+		return ""
+	}
+	raw, _ := e.Member("reason")
+	var reason string
+	_ = json.Unmarshal(raw, &reason)
+	return reason
 }
 
 func lenRates(r *eidos.TaxRateList) int {

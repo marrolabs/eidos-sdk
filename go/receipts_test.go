@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -222,6 +223,50 @@ func TestEmailAndRequeueAreNotRetriedOnNetworkErrors(t *testing.T) {
 	s.Respond("requeue-receipt", fakeapi.JSON(202, fakeapi.Receipt()))
 	_, err = c.Receipts.Requeue(ctx, id)
 	require.NoError(t, err)
+}
+
+func TestCancelReturnsTheCancelledReceiptAndIsRepeatedLikeARead(t *testing.T) {
+	ctx := context.Background()
+	s := fakeapi.New(t)
+	c := emissionClient(t, s)
+	id := fakeapi.ID("rcp")
+
+	// The contract says repeating the request is harmless: an answer that was
+	// lost is asked for again, and the cancellation is not left unknown.
+	s.Respond("cancel-receipt", fakeapi.Hangup(), fakeapi.JSON(200, fakeapi.CancelledReceipt()))
+	r, err := c.Receipts.Cancel(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, eidos.ReceiptStatusRejected, r.Status)
+	require.NotNil(t, r.CancelledAt)
+	assert.True(t, r.CancelledAt.Equal(time.Date(2026, 12, 1, 15, 5, 0, 0, time.UTC)))
+	reqs := s.Requests("cancel-receipt")
+	require.Len(t, reqs, 2)
+	for _, q := range reqs {
+		assert.Equal(t, "POST", q.Method)
+		assert.Equal(t, "/v1/receipts/"+id+"/cancel", q.Path)
+		assert.Empty(t, q.Body)
+		assert.Empty(t, q.Header.Get("Idempotency-Key"), "it is not an emission")
+	}
+
+	// What cannot be cancelled says why, and is not asked again.
+	s.Respond("cancel-receipt", fakeapi.Problem(409, "invalid_state", map[string]any{"reason": "authorized"}))
+	_, err = c.Receipts.Cancel(ctx, id)
+	require.ErrorIs(t, err, eidos.ErrInvalidState)
+	var e *eidos.Error
+	require.True(t, errors.As(err, &e))
+	reason, ok := e.Member("reason")
+	require.True(t, ok)
+	assert.JSONEq(t, `"authorized"`, string(reason))
+	assert.Len(t, s.Requests("cancel-receipt"), 3)
+
+	// With the retries off the lost answer is the caller's to handle.
+	off, err := eidos.NewClient(eidos.WithAPIKey("eid_"+"test_"+strings.Repeat("0", 43)), eidos.WithBaseURL(s.URL()), eidos.WithRetryPolicy(eidos.RetryPolicy{}))
+	require.NoError(t, err)
+	s.Respond("cancel-receipt", fakeapi.Hangup())
+	_, err = off.Receipts.Cancel(ctx, id)
+	var ce *eidos.ConnectionError
+	assert.True(t, errors.As(err, &ce))
+	assert.Len(t, s.Requests("cancel-receipt"), 4)
 }
 
 func TestReceiptEvents(t *testing.T) {

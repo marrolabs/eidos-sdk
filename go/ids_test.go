@@ -45,6 +45,7 @@ func idMethods(c *Client) map[string]func(id string) error {
 		"Receipts.Email":                   func(id string) error { return drop(c.Receipts.Email(ctx, id, EmailRequest{})) },
 		"Receipts.Reissue":                 func(id string) error { return drop(c.Receipts.Reissue(ctx, id, nil)) },
 		"Receipts.Requeue":                 func(id string) error { return drop(c.Receipts.Requeue(ctx, id)) },
+		"Receipts.Cancel":                  func(id string) error { return drop(c.Receipts.Cancel(ctx, id)) },
 		"Receipts.XML":                     func(id string) error { return drop(c.Receipts.XML(ctx, id)) },
 		"Receipts.RIDE":                    func(id string) error { return drop(c.Receipts.RIDE(ctx, id)) },
 		"Receipts.Events":                  func(id string) error { return drop(c.Receipts.Events(ctx, id)) },

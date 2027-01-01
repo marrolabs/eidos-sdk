@@ -116,6 +116,7 @@ func TestE2ELocal(t *testing.T) {
 	s.step(t, "receipts", s.testReceipts)
 	s.step(t, "reissue", s.testReissue)
 	s.step(t, "requeue", s.testRequeue)
+	s.step(t, "cancel", s.testCancel)
 	s.step(t, "events", s.testEvents)
 	s.step(t, "sri_license_usage", s.testSRILicenseUsage)
 	s.step(t, "webhook_deliveries", s.testWebhookDeliveries)
@@ -2130,6 +2131,52 @@ func (s *e2eSuite) testReissue(t *testing.T) {
 }
 
 // --- requeue: a signature removed while a receipt is in flight ----------------
+
+// testCancel: an unknown receipt, one the SRI already authorized, and one
+// cancelled right after it is issued, which Eidos may or may not have taken.
+func (s *e2eSuite) testCancel(t *testing.T) {
+	_, err := s.a.Receipts.Cancel(s.ctx, "rcp_"+e2eUnknownSuffix)
+	s.wantErr(t, "cancel-receipt", err, eidos.ErrNotFound, 404, "Cancel unknown")
+	if s.inv1 != nil && s.inv1.Status == eidos.ReceiptStatusAuthorized {
+		_, err = s.a.Receipts.Cancel(s.ctx, s.inv1.ID)
+		if e := s.wantErr(t, "cancel-receipt", err, eidos.ErrInvalidState, 409, "Cancel an authorized receipt"); e != nil {
+			s.ok(t, "cancel-receipt", e2eReason(e) == "authorized" && e.Detail != "", "reason %q and a detail", e2eReason(e))
+		}
+	}
+	vat := s.vat15
+	r, err := s.a.Invoices.Issue(s.ctx, eidos.InvoiceRequest{
+		IssuerID: s.issuerID, EmissionPoint: s.emission(), Buyer: s.buyer(),
+		Items:    []eidos.ItemInput{{Description: "Servicio para cancelar", Quantity: e2eDec("1"), UnitPrice: e2eDec("1.00"), VATCode: &vat}},
+		Payments: []eidos.PaymentInput{{Method: "01", Amount: e2eDec("1.15")}},
+	}, nil)
+	if !s.noErr(t, "issue-invoice", err, "issue before cancelling") {
+		return
+	}
+	got, err := s.a.Receipts.Cancel(s.ctx, r.ID)
+	var e *eidos.Error
+	switch {
+	case err == nil:
+		s.ok(t, "cancel-receipt", got.ID == r.ID && got.Status == eidos.ReceiptStatusRejected && got.CancelledAt != nil, "cancelled: status %s", got.Status)
+		again, err := s.a.Receipts.Cancel(s.ctx, r.ID)
+		if s.noErr(t, "cancel-receipt", err, "Cancel again") && got.CancelledAt != nil {
+			s.ok(t, "cancel-receipt", again.CancelledAt != nil && again.CancelledAt.Equal(*got.CancelledAt), "repeating returns the same cancellation")
+		}
+	case errors.As(err, &e) && errors.Is(err, eidos.ErrInvalidState):
+		reason := e2eReason(e)
+		s.ok(t, "cancel-receipt", reason == "sending" || reason == "sent" || reason == "authorized" || reason == "rejected", "too late to cancel, reason %q", reason)
+		s.note(t, "cancel-receipt", "the worker took the receipt before the cancellation (race lost): %s", reason)
+	default:
+		s.noErr(t, "cancel-receipt", err, "Cancel right after issuing")
+	}
+}
+
+// e2eReason reads the reason member of a Problem.
+func e2eReason(e *eidos.Error) string {
+	raw, _ := e.Member("reason")
+	var reason string
+	_ = json.Unmarshal(raw, &reason)
+	return reason
+}
 
 func (s *e2eSuite) testRequeue(t *testing.T) {
 	if s.b == nil || s.bIssuerID == "" {

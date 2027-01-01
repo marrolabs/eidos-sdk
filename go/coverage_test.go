@@ -86,6 +86,7 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 			return discard(c.Receipts.Email(ctx, rcp, eidos.EmailRequest{}))
 		}},
 		{"requeue-receipt", rec(202), func() error { return discard(c.Receipts.Requeue(ctx, rcp)) }},
+		{"cancel-receipt", fakeapi.JSON(200, fakeapi.CancelledReceipt()), func() error { return discard(c.Receipts.Cancel(ctx, rcp)) }},
 		{"get-receipt-xml", fakeapi.Bytes(200, "application/xml", []byte("<a/>")), func() error { return discard(c.Receipts.XML(ctx, rcp)) }},
 		{"get-receipt-ride", fakeapi.Bytes(200, "application/pdf", []byte("%PDF")), func() error { return discard(c.Receipts.RIDE(ctx, rcp)) }},
 		{"list-receipt-events", fakeapi.JSON(200, fakeapi.ReceiptEventList()), func() error { return discard(c.Receipts.Events(ctx, rcp)) }},
@@ -172,7 +173,7 @@ func TestEveryOperationHasAFacadeMethod(t *testing.T) {
 	}
 
 	want := contractOperations(t)
-	require.Len(t, want, 57)
+	require.Len(t, want, 58)
 	for op := range uncovered {
 		want = slicesDelete(want, op)
 	}

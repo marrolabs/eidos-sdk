@@ -95,6 +95,7 @@ func TestEveryContractPathParameterIsValidated(t *testing.T) {
 			func(a []string) error { return drop(c.PurchaseSettlements.Reissue(ctx, a[0], nil, nil)) },
 		},
 		"requeue-receipt":         {func(a []string) error { return drop(c.Receipts.Requeue(ctx, a[0])) }},
+		"cancel-receipt":          {func(a []string) error { return drop(c.Receipts.Cancel(ctx, a[0])) }},
 		"get-receipt-ride":        {func(a []string) error { return drop(c.Receipts.RIDE(ctx, a[0])) }},
 		"get-receipt-xml":         {func(a []string) error { return drop(c.Receipts.XML(ctx, a[0])) }},
 		"get-sri-authorization":   {func(a []string) error { return drop(c.SRI.Authorization(ctx, a[0])) }},

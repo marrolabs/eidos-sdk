@@ -62,6 +62,8 @@ const (
 	CodeCreditExceedsInvoice = "credit_exceeds_invoice"
 	// CodeSMTPNotConfigured: 422, El emisor no tiene una configuración SMTP en este modo.
 	CodeSMTPNotConfigured = "smtp_not_configured"
+	// CodeSMTPCredentialsRejected: 422, El correo del emisor está en pausa: su servidor rechazó las credenciales.
+	CodeSMTPCredentialsRejected = "smtp_credentials_rejected"
 	// CodeRateLimited: 429, Demasiadas peticiones: vuelve a intentar en unos segundos.
 	CodeRateLimited = "rate_limited"
 	// CodeInternalError: 500, Ocurrió un error inesperado.
@@ -134,6 +136,8 @@ var (
 	ErrCreditExceedsInvoice = &Error{Code: CodeCreditExceedsInvoice}
 	// ErrSMTPNotConfigured matches an *Error with code smtp_not_configured.
 	ErrSMTPNotConfigured = &Error{Code: CodeSMTPNotConfigured}
+	// ErrSMTPCredentialsRejected matches an *Error with code smtp_credentials_rejected.
+	ErrSMTPCredentialsRejected = &Error{Code: CodeSMTPCredentialsRejected}
 	// ErrRateLimited matches an *Error with code rate_limited.
 	ErrRateLimited = &Error{Code: CodeRateLimited}
 	// ErrInternalError matches an *Error with code internal_error.
@@ -181,6 +185,7 @@ var errorCatalog = []struct {
 	{CodeIssuerNotReady, 422, ErrIssuerNotReady},
 	{CodeCreditExceedsInvoice, 422, ErrCreditExceedsInvoice},
 	{CodeSMTPNotConfigured, 422, ErrSMTPNotConfigured},
+	{CodeSMTPCredentialsRejected, 422, ErrSMTPCredentialsRejected},
 	{CodeRateLimited, 429, ErrRateLimited},
 	{CodeInternalError, 500, ErrInternalError},
 	{CodeUploadBusy, 503, ErrUploadBusy},

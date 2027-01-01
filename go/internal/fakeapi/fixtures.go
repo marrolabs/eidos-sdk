@@ -94,6 +94,14 @@ func Receipt() map[string]any {
 	}
 }
 
+// CancelledReceipt is a valid body for cancel-receipt: rejected, with the time
+// of the cancellation.
+func CancelledReceipt() map[string]any {
+	r := Receipt()
+	r["status"], r["cancelled_at"] = "rejected", "2026-12-01T10:05:00-05:00"
+	return r
+}
+
 // EmailAccepted is a valid body for email-receipt.
 func EmailAccepted() map[string]any {
 	return map[string]any{"status": "pending", "to": "cliente@example.com"}
@@ -226,7 +234,9 @@ func SMTPSettings(issuerID string) map[string]any {
 		"tenant": nil, "client_id": nil, "password_set": true, "client_secret_set": false,
 		"refresh_token_set": false, "from_email": "facturas@example.com", "from_name": "Empresa de Prueba S.A.",
 		"created_at": "2026-12-01T10:00:00-05:00", "updated_at": "2026-12-01T10:00:00-05:00",
-		"last_test": map[string]any{"status": "sent", "reason": nil, "requested_at": "2026-12-01T10:01:00-05:00", "finished_at": "2026-12-01T10:01:02-05:00"},
+		"last_test":     map[string]any{"status": "sent", "reason": nil, "requested_at": "2026-12-01T10:01:00-05:00", "finished_at": "2026-12-01T10:01:02-05:00"},
+		"paused_at":     nil,
+		"paused_reason": nil,
 	}
 }
 

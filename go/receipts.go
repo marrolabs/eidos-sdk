@@ -122,6 +122,24 @@ func (s *ReceiptsService) Requeue(ctx context.Context, id string) (*Receipt, err
 	return decodeJSON[Receipt](resp, p, http.StatusAccepted)
 }
 
+// Cancel cancels a receipt that Eidos is not sending to the SRI, so that it is
+// not sent afterwards. It returns the receipt, rejected and with CancelledAt,
+// which can be corrected and re-issued with Reissue. A receipt that can no
+// longer be cancelled gives ErrInvalidState, and Member("reason") of the *Error
+// says why: sending, sent, authorized or rejected.
+//
+// Repeating it is harmless (the API says so), so it is repeated after a
+// transient failure like a read: a cancellation whose answer was lost is not
+// left unknown while the receipt may be on its way to the SRI.
+func (s *ReceiptsService) Cancel(ctx context.Context, id string) (*Receipt, error) {
+	if err := pathID("id", id); err != nil {
+		return nil, err
+	}
+	return readCall[Receipt](ctx, func(ctx context.Context) (*http.Response, error) {
+		return s.c.gen.CancelReceipt(ctx, id)
+	})
+}
+
 // XML returns the receipt's signed XML.
 func (s *ReceiptsService) XML(ctx context.Context, id string) ([]byte, error) {
 	if err := pathID("id", id); err != nil {
