@@ -2304,7 +2304,7 @@ func (s *e2eSuite) decodeEvent(t *testing.T, ev eidos.Event) {
 	t.Helper()
 	var derr error
 	switch ev.Type {
-	case "receipt.authorized", "receipt.rejected", "receipt.delayed", "receipt.needs_attention":
+	case "receipt.authorized", "receipt.rejected", "receipt.cancelled", "receipt.delayed", "receipt.needs_attention":
 		_, derr = ev.AsReceiptStatusEvent()
 	case "receipt.email_failed":
 		_, derr = ev.AsReceiptEmailFailedEvent()

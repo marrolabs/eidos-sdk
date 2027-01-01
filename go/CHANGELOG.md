@@ -8,7 +8,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Campo nuevo `Receipt.CancelledAt` y constante `EventTypeReceiptCancelled` (`"receipt.cancelled"`), que `AsReceiptStatusEvent` decodifica como los demás eventos de estado.
 - Campos nuevos `SMTPSettings.PausedAt` y `SMTPSettings.PausedReason`: la pausa del correo cuando el servidor rechaza las credenciales. Código de error nuevo `CodeSMTPCredentialsRejected` con su centinela `ErrSMTPCredentialsRejected`.
 - `CreateWebhookRequest.Events` admite un tipo más (15), por el evento nuevo.
-- Las versiones anteriores siguen funcionando con el servicio: reciben los campos nuevos sin error y los ignoran.
+- Una cancelación emite `receipt.cancelled` y **no** `receipt.rejected`: quien espere el rechazo por webhook no se entera de ella si no agrega el evento nuevo.
+- Las versiones anteriores siguen funcionando con el servicio: reciben los campos nuevos sin error y los ignoran. Lo único que notan es el evento nuevo: en ellas `AsReceiptStatusEvent` devuelve `ErrInvalidArgument` para un `receipt.cancelled` (se lee con `DecodeData`).
 - Generado desde el contrato del 2027-01-01 (SHA-256 `34d6be8b0f0f4568bd6a18943a6ae500b069ccec9c838253f8c934743919682f`).
 
 ## 1.1.0 - 2026-12-22
